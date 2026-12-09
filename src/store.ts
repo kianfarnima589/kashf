@@ -1445,9 +1445,12 @@ export class AppStore {
       chIds = this.channels.filter((c) => c.section === b.section).map((c) => c.ch_id);
     }
     const chans = chIds ? this.channels.filter((c) => chIds!.includes(c.ch_id)) : [...this.channels];
-    const lastFinished = [...this.runs]
-      .filter((r) => r.status === 'finished' || r.status === 'cancelled')
-      .sort((a, b) => b.run_id - a.run_id)[0]?.run_id || null;
+    const requestedRun = Number(b.run_id);
+    const lastFinished = Number.isFinite(requestedRun) && requestedRun > 0
+      ? requestedRun
+      : [...this.runs]
+          .filter((r) => r.status === 'finished' || r.status === 'cancelled')
+          .sort((a, b) => b.run_id - a.run_id)[0]?.run_id || null;
 
     const { buffer, stats } = buildExportWorkbook({
       channels: chans,
@@ -1683,7 +1686,7 @@ export class AppStore {
 
       if (this.settings.auto_export) {
         this.jobState.stage = 'ساخت Excel';
-        const out = this.exportExcel({});
+        const out = this.exportExcel({ run_id: runId });
         runRec.export_file = out.name;
         this.jobState.export = out.name;
         this.appendLog(`فایل Excel ساخته شد: ${out.name}`);

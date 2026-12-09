@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: kashf-bar
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
