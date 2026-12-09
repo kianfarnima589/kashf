@@ -4,141 +4,343 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
-<meta name="description" content="پایش و اعتبارسنجی درخواست‌های حمل بار بین‌المللی و جمع‌آوری کانال‌های تلگرام">
+<meta name="description" content="پایش و اعتبارسنجی درخواست‌های حمل بار بین‌المللی و کشف بار چندمنبعی">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#1F3A5F;--navy2:#2A4C7A;--orange:#E07A1F;--bg:#F3F6FA;--card:#fff;--line:#DDE4EC;--muted:#5B6B7B;--ok:#2E7D32;--bad:#C62828;--warn:#B26A00;--soft:#EAF0F7}
+:root{
+  --navy:#0F2942;
+  --navy2:#1E3A5F;
+  --sidebar:#0D1E31;
+  --accent:#D97706;
+  --accent-dk:#B45309;
+  --bg:#F5F7FA;
+  --surface:#FFFFFF;
+  --soft:#EFF3F8;
+  --line:#DFE6EE;
+  --line-soft:#EDF1F6;
+  --ink:#0F172A;
+  --ink2:#334155;
+  --muted:#64748B;
+  --ok:#15803D;
+  --ok-bg:#F0FDF4;
+  --ok-bd:#BBF7D0;
+  --warn:#B45309;
+  --warn-bg:#FFFBEB;
+  --warn-bd:#FDE68A;
+  --bad:#B91C1C;
+  --bad-bg:#FEF2F2;
+  --bad-bd:#FECACA;
+  --info:#1D4ED8;
+  --info-bg:#EFF6FF;
+  --info-bd:#BFDBFE;
+  --radius:10px;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:Vazirmatn,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:#1B2733;font-size:14px}
-a{color:#1565C0}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,"IRANSans","Segoe UI",Tahoma,sans-serif;font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--info);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3,h4{text-wrap:balance;margin-top:0}
+.tnum,.mono{font-family:"IBM Plex Mono",Consolas,Vazirmatn,monospace;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
+
+/* Layout Shell */
 .layout{display:flex;min-height:100vh}
-aside{width:220px;background:var(--navy);color:#fff;flex-shrink:0;display:flex;flex-direction:column}
-aside .brand{padding:18px 16px;border-bottom:1px solid rgba(255,255,255,.12)}
-aside .brand b{display:block;font-size:17px}aside .brand span{font-size:11px;opacity:.7}
-aside nav a{display:flex;gap:10px;align-items:center;padding:11px 16px;color:#DCE6F2;text-decoration:none;border-right:4px solid transparent;cursor:pointer}
-aside nav a:hover{background:rgba(255,255,255,.06)}aside nav a.on{background:rgba(255,255,255,.1);border-right-color:var(--orange);color:#fff;font-weight:bold}
-aside .foot{margin-top:auto;padding:12px 16px;font-size:11px;opacity:.65;line-height:1.8}
-main{flex:1;min-width:0}
-header.top{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
-header.top h1{font-size:17px;margin:0;color:var(--navy)}
-.pill{padding:4px 12px;border-radius:14px;font-size:12px;background:var(--soft);color:var(--navy)}
-.pill.run{background:#FFF1E3;color:#9A4E00}.pill.run:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:6px;animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.2}}
+aside{width:248px;background:var(--sidebar);color:#E2E8F0;flex-shrink:0;display:flex;flex-direction:column;border-left:1px solid rgba(255,255,255,.06)}
+aside .brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+aside .brand b{display:block;font-size:16px;font-weight:700;color:#FFFFFF;letter-spacing:-.01em;white-space:nowrap}
+aside nav{padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+aside .nav-grp{font-size:11px;font-weight:600;color:#7C93AC;padding:12px 10px 4px;white-space:nowrap}
+aside .nav-grp:first-child{padding-top:2px}
+aside nav a{display:flex;gap:10px;align-items:center;padding:8px 12px;color:#CBD5E1;text-decoration:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
+aside nav a:hover{background:rgba(255,255,255,.07);color:#FFFFFF;text-decoration:none}
+aside nav a.on{background:rgba(255,255,255,.13);color:#FFFFFF;font-weight:600}
+aside nav a svg{width:16px;height:16px;flex-shrink:0;opacity:.82}
+aside nav a.on svg{opacity:1;color:#FBBF24}
+aside .foot{margin-top:auto;padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#8FA4BC;line-height:1.7}
+
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+
+/* Top Bar Contract: 3 clean zones */
+header.top{background:var(--surface);border-bottom:1px solid var(--line);padding:10px 24px;height:58px;display:flex;align-items:center;gap:20px;position:sticky;top:0;z-index:10}
+.top-crumb{display:flex;align-items:center;gap:8px;min-width:0}
+.top-crumb .root{font-size:13px;color:var(--muted);white-space:nowrap}
+.top-crumb .sep{color:#CBD5E1}
+header.top h1{font-size:16px;font-weight:700;margin:0;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp{flex:1}
-section.page{display:none;padding:20px 22px;max-width:1400px}section.page.on{display:block}
-h2{font-size:16px;margin:0 0 12px;color:var(--navy)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
-.kpi .v{font-size:24px;font-weight:bold;color:var(--navy)}.kpi .l{font-size:12px;color:var(--muted);margin-top:2px}
-.kpi.o .v{color:var(--orange)}
-.grid2{display:grid;grid-template-columns:3fr 2fr;gap:14px}
-@media(max-width:1000px){.grid2{grid-template-columns:1fr}aside{width:64px}aside .brand span,aside nav a span,aside .foot{display:none}}
-.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
-.box h3{margin:0 0 10px;font-size:14px;color:var(--navy)}
+.top-actions{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.job-state{font-size:12.5px;color:var(--muted);white-space:nowrap;font-weight:500}
+.job-state.run{color:var(--accent-dk);font-weight:600}
+
+/* Pages & Containers (Single-Elevation Flat Depth) */
+section.page{display:none;padding:24px;max-width:1440px;width:100%;margin:0 auto}
+section.page.on{display:block}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:18px}
+.box-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.box h3,.box-head h3{margin:0;font-size:15px;font-weight:700;color:var(--navy)}
+.sub-meta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* KPI Strip */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.kpi .k-lbl{font-size:12.5px;color:var(--muted);font-weight:500}
+.kpi .v{font-size:26px;font-weight:700;color:var(--navy);margin:6px 0 4px;line-height:1.2}
+.kpi.accent .v{color:var(--accent-dk)}
+.kpi .k-sub{font-size:12px;color:var(--muted)}
+
+/* Grids */
+.grid2{display:grid;grid-template-columns:3fr 2fr;gap:18px;align-items:stretch}
+.grid2-eq{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
+.grid2>.box,.grid2-eq>.box{display:flex;flex-direction:column;margin-bottom:0}
+.grid2+.box,.grid2+.grid2,.grid2-eq+.box{margin-top:18px}
+
+/* Controls, Buttons, Segmented Switches */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea{font-family:inherit;font-size:13px;padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);min-height:38px;transition:border-color .15s ease}
+textarea{min-height:96px;line-height:1.75}
+input[type=checkbox]{padding:0;width:16px;height:16px;min-height:16px;vertical-align:middle;accent-color:var(--navy)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+button{font-family:inherit;font-size:13px;font-weight:500;padding:7px 15px;min-height:38px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease}
+button:hover{background:var(--soft);border-color:#CBD5E1}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-p{background:var(--navy);color:#FFFFFF;border-color:var(--navy)}
+.btn-p:hover{background:var(--navy2);border-color:var(--navy2)}
+.btn-o{background:var(--accent);color:#FFFFFF;border-color:var(--accent)}
+.btn-o:hover{background:var(--accent-dk);border-color:var(--accent-dk)}
+.btn-d{color:var(--bad);border-color:var(--bad-bd);background:var(--surface)}
+.btn-d:hover{background:var(--bad-bg);border-color:var(--bad)}
+.btn-s{padding:4px 10px;min-height:30px;font-size:12px;border-radius:6px}
+
+.seg{display:inline-flex;gap:2px;background:var(--soft);padding:3px;border-radius:8px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;padding:5px 12px;min-height:30px;border-radius:6px;font-size:12.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+.seg button:hover{color:var(--ink);background:transparent}
+.seg button.on{background:var(--surface);color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+
+/* Tables */
+.tbl{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{background:var(--soft);color:var(--navy);text-align:right;padding:7px 8px;font-weight:bold;position:sticky;top:0;white-space:nowrap}
-td{padding:6px 8px;border-bottom:1px solid #EEF2F6;vertical-align:top}
-tr:hover td{background:#FAFCFE}
-.tbl{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
-.mono{font-family:Consolas,monospace;direction:ltr;unicode-bidi:embed;font-size:12px}
+th{background:var(--soft);color:var(--navy);text-align:right;padding:9px 10px;font-weight:600;position:sticky;top:0;white-space:nowrap;border-bottom:1px solid var(--line);z-index:2}
+td{padding:9px 10px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tr:hover td{background:#F8FAFC}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{background:#E4EBF3}
+
+/* Semantic Status Tags (paired text + subtle border, zero candy pills) */
+.badge,.st-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:5px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+.b-ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)}
+.b-bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-bd)}
+.b-warn,.b-fr{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)}
+.b-run{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)}
+.b-new{background:var(--info-bg);color:var(--info);border-color:var(--info-bd)}
 .muted{color:var(--muted);font-size:12px}
-.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;white-space:nowrap;background:#ECEFF1;color:#37474F}
-.b-ok{background:#E8F5E9;color:var(--ok)}.b-bad{background:#FFEBEE;color:var(--bad)}.b-warn{background:#FFF3E0;color:var(--warn)}
-.b-run{background:#FFF1E3;color:#9A4E00}.b-new{background:#E3F2FD;color:#1565C0}.b-fr{background:#FDE3C8;color:#8A4300}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-input,select,textarea{font-family:inherit;font-size:13px;padding:7px 9px;border:1px solid #C9D3DF;border-radius:5px;background:#fff}
-input[type=checkbox]{padding:0;width:15px;height:15px;vertical-align:middle}
-button{font-family:inherit;font-size:13px;padding:7px 13px;border-radius:5px;border:1px solid #C9D3DF;background:#fff;cursor:pointer;white-space:nowrap}
-button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-allowed}
-.btn-p{background:var(--navy);color:#fff;border-color:var(--navy)}.btn-p:hover{background:var(--navy2)}
-.btn-o{background:var(--orange);color:#fff;border-color:var(--orange)}.btn-d{color:var(--bad);border-color:#E8B4B4}
-.btn-s{padding:3px 8px;font-size:12px}
-.progress{height:12px;background:#E6EBF1;border-radius:6px;overflow:hidden}.progress div{height:100%;background:linear-gradient(90deg,var(--orange),#F2A65A);transition:width .4s}
-.log{background:#0F1E30;color:#D7E3F1;font-family:Consolas,monospace;font-size:12px;height:340px;overflow:auto;padding:10px;border-radius:6px;direction:rtl;white-space:pre-wrap}
-.log .t{color:#7FA3C9;margin-left:8px}
-.post{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
-.post .h{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px}
-.post .tx{white-space:pre-wrap;line-height:1.95;font-size:14px;word-break:break-word}
-.post .f{margin-top:8px;font-size:12px;background:#FFF7EE;border-radius:5px;padding:5px 8px}
-.form{display:grid;grid-template-columns:240px 1fr;gap:10px 14px;align-items:center;max-width:900px}
-.form label{color:#33475B}.form .hint{grid-column:2;font-size:11px;color:var(--muted);margin-top:-6px}
-.chart{width:100%;height:220px}
-.empty{padding:26px;text-align:center;color:var(--muted)}
-.toast{position:fixed;bottom:18px;left:18px;background:#263238;color:#fff;padding:10px 16px;border-radius:6px;z-index:50;max-width:480px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none}
-.toast.on{opacity:1}.toast.err{background:var(--bad)}
-.modal{position:fixed;inset:0;background:rgba(15,30,48,.45);display:none;align-items:center;justify-content:center;z-index:40}
-.modal.on{display:flex}.modal .in{background:#fff;border-radius:10px;padding:18px 20px;width:520px;max-width:94vw}
-.note{background:#FFF8E1;border-right:4px solid #F9A825;padding:8px 12px;border-radius:4px;font-size:12px;line-height:1.9;margin-bottom:12px}
-.pager{display:flex;gap:6px;align-items:center;margin:10px 0}
-.ai-chat{height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:10px;background:#FAFCFE;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
-.ai-msg{max-width:88%;padding:8px 12px;border-radius:8px;white-space:pre-wrap;line-height:1.85;font-size:13px}
-.ai-msg.u{align-self:flex-start;background:var(--navy);color:#fff}
-.ai-msg.a{align-self:flex-end;background:#fff;border:1px solid var(--line)}
-.ai-meta{font-size:11px;color:var(--muted);margin-top:4px}
-.ai-res{background:#F7FAFF;border:1px solid #C8D9EE;border-radius:6px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.9}
+.fin-pos{color:var(--ok);font-weight:600}
+.fin-neg{color:var(--bad);font-weight:600}
+
+/* Callouts & Cards without thick left/right stripes */
+.note{background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--ink2);padding:11px 14px;border-radius:8px;font-size:12.5px;line-height:1.85;margin-bottom:16px}
+.note.ok{background:var(--ok-bg);border-color:var(--ok-bd)}
+.note.bad{background:var(--bad-bg);border-color:var(--bad-bd);color:var(--bad)}
+.note.info{background:var(--info-bg);border-color:var(--info-bd)}
+.post{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.post .h{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line-soft)}
+.post .tx{white-space:pre-wrap;line-height:1.9;font-size:13.5px;word-break:break-word;color:var(--ink)}
+.post .f{margin-top:10px;font-size:12.5px;background:var(--soft);border-radius:6px;padding:7px 10px;color:var(--ink2)}
+
+/* Forms */
+.form{display:grid;grid-template-columns:240px 1fr;gap:12px 16px;align-items:center;max-width:920px}
+.form label{color:var(--ink2);font-weight:500}
+.form .hint{grid-column:2;font-size:12px;color:var(--muted);margin-top:-8px}
+
+/* Progress, Logs & Chat */
+.progress{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.progress div{height:100%;background:linear-gradient(90deg,var(--navy),var(--accent));transition:width .35s ease}
+.log{background:#0F172A;color:#E2E8F0;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;height:340px;overflow:auto;padding:12px;border-radius:8px;direction:rtl;white-space:pre-wrap}
+.log .t{color:#93C5FD;margin-left:8px}
+.chart{width:100%;height:245px;display:block}
+.empty{padding:32px 20px;text-align:center;color:var(--muted);font-size:13px}
+.toast{position:fixed;bottom:20px;left:20px;background:var(--ink);color:#FFFFFF;padding:10px 16px;border-radius:8px;z-index:50;max-width:460px;box-shadow:0 8px 24px rgba(15,23,42,.22);opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease;pointer-events:none;font-size:13px}
+.toast.on{opacity:1;transform:translateY(0)}.toast.err{background:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.48);display:none;align-items:center;justify-content:center;z-index:40}
+.modal.on{display:flex}.modal .in{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;width:540px;max-width:94vw}
+.pager{display:flex;gap:8px;align-items:center;margin:12px 0}
+.ai-chat{height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px;background:#F8FAFC;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.ai-msg{max-width:88%;padding:10px 13px;border-radius:9px;white-space:pre-wrap;line-height:1.85;font-size:13px}
+.ai-msg.u{align-self:flex-start;background:var(--navy);color:#FFFFFF}
+.ai-msg.a{align-self:flex-end;background:var(--surface);border:1px solid var(--line)}
+.ai-meta{font-size:11.5px;color:var(--muted);margin-top:5px}
+.ai-res{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px;font-size:13px;line-height:1.9}
+
+/* Cargo Dashboard Specifics */
+.radar-list{display:flex;flex-direction:column;gap:10px;flex:1}
+.radar-item{padding:10px 0;border-bottom:1px solid var(--line-soft)}
+.radar-item:last-child{border-bottom:0;padding-bottom:0}
+.radar-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.radar-bar{height:7px;background:var(--soft);border-radius:4px;overflow:hidden;margin:6px 0 4px}
+.radar-bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--navy),var(--accent));border-radius:4px}
+.fin-meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.fin-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;align-items:center}
+.fin-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:5px;vertical-align:middle}
+.prov-row td{background:#F8FAFC;padding:12px 16px;font-size:12.5px}
+.prov-item{padding:6px 0;border-bottom:1px solid var(--line-soft)}
+.prov-item:last-child{border-bottom:0}
+.corridor-bar-click{cursor:pointer;transition:opacity .15s ease}
+.corridor-bar-click:hover{opacity:.82}
+
+@media(max-width:1180px){
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .grid2,.grid2-eq{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  aside{width:68px}
+  aside .brand b,aside .nav-grp,aside nav a span,aside .foot{display:none}
+  aside nav a{justify-content:center;padding:10px}
+  header.top{padding:8px 14px;height:auto;min-height:52px}
+  section.page{padding:14px}
+  .cards{grid-template-columns:1fr 1fr}
+  .form{grid-template-columns:1fr}
+  .form .hint{grid-column:1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="layout">
 <aside>
-  <div class="brand"><b>کشف بار هوشمند</b><span>پایش کانال‌های تلگرام و کشف تقاضای حمل</span></div>
+  <div class="brand"><b>کشف بار هوشمند</b></div>
   <nav id="nav">
-    <a data-p="dash" class="on">📊 <span>داشبورد</span></a>
-    <a data-p="opps">🎯 <span>فرصت‌ها و پیش‌بینی</span></a>
-    <a data-p="channels">📡 <span>کانال‌ها</span></a>
-    <a data-p="run">⚙️ <span>اجرای استخراج</span></a>
-    <a data-p="posts">🔎 <span>جستجوی پست‌ها</span></a>
-    <a data-p="freight">🚚 <span>آگهی‌های بار</span></a>
-    <a data-p="sources">🌐 <span>منابع و ورود داده</span></a>
-    <a data-p="codal">🏛️ <span>کدال و بورس (MCP)</span></a>
-    <a data-p="alerts">🔔 <span>هوشدار و اعلان‌ها</span></a>
-    <a data-p="analytics">📐 <span>ارزیابی و پیشرو بودن</span></a>
-    <a data-p="export">📥 <span>خروجی Excel</span></a>
-    <a data-p="settings">🛠️ <span>تنظیمات</span></a>
-    <a data-p="ai">🤖 <span>هوش مصنوعی</span></a>
-    <a id="reviewLink">✅ <span>صف بررسی انسانی</span></a>
-    <a id="reportLink" href="/report">📑 <span>گزارش تحلیلی</span></a>
+    <div class="nav-grp">عملیات کشف بار</div>
+    <a data-p="dash" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>داشبورد کشف بار</span></a>
+    <a data-p="opps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span>فرصت‌ها و پیش‌بینی</span></a>
+    <a data-p="freight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="17.5" cy="18" r="1.5"/></svg><span>آگهی‌های بار</span></a>
+    <a id="reviewLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>صف بررسی انسانی</span></a>
+
+    <div class="nav-grp">منابع و جمع‌آوری</div>
+    <a data-p="channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg><span>کانال‌های تلگرام</span></a>
+    <a data-p="run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>اجرای استخراج</span></a>
+    <a data-p="posts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg><span>جستجوی پست‌ها</span></a>
+    <a data-p="sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg><span>منابع و ورود داده</span></a>
+
+    <div class="nav-grp">کدال، بازار و هوش مصنوعی</div>
+    <a data-p="codal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M16 6h3v3"/></svg><span>کدال و بازار سرمایه</span></a>
+    <a data-p="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M9 11h.01M15 11h.01M9 15h6M12 2v4"/></svg><span>دستیار هوش مصنوعی</span></a>
+    <a id="reportLink" href="/report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>گزارش تحلیلی</span></a>
+
+    <div class="nav-grp">پیکربندی و خروجی</div>
+    <a data-p="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>هوشدار و اعلان‌ها</span></a>
+    <a data-p="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg><span>ارزیابی و پیشرو بودن</span></a>
+    <a data-p="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>خروجی Excel</span></a>
+    <a data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>تنظیمات</span></a>
   </nav>
-  <div class="foot">نسخه __VERSION__<br>داده‌ها در حافظه نشست جاری نگهداری می‌شوند.</div>
+  <div class="foot">نسخه __VERSION__ · نشست جاری</div>
 </aside>
+
 <main>
-<header class="top"><h1 id="ptitle">داشبورد</h1><span class="sp"></span>
-  <span id="jobPill" class="pill">آماده</span>
-  <button class="btn-o" onclick="startJob('update')">⟳ به‌روزرسانی همه</button>
+<header class="top">
+  <div class="top-crumb">
+    <span class="root">سامانه کشف بار هوشمند</span>
+    <span class="sep">/</span>
+    <h1 id="ptitle">داشبورد کشف بار</h1>
+  </div>
+  <span class="sp"></span>
+  <div class="top-actions">
+    <span id="jobPill" class="job-state">آماده</span>
+    <button class="btn-o" onclick="startJob('update')">به‌روزرسانی منابع بار</button>
+  </div>
 </header>
 
-<!-- DASHBOARD -->
+<!-- DASHBOARD: FOCUSED EXCLUSIVELY ON CURRENT, PROBABLE & MULTI-SOURCE EXTRACTED CARGO -->
 <section class="page on" id="p-dash">
-  <div class="cards" id="kpis"></div>
-  <div class="grid2">
-    <div class="box"><h3>پست‌های روزانه (۳۰ روز اخیر، تقویم تهران)</h3><div id="chart"></div>
-      <div class="muted">ستون آبی: همه پست‌ها · ستون نارنجی: آگهی‌های بار تشخیص‌داده‌شده</div></div>
-    <div class="box"><h3>فعال‌ترین کانال‌ها در ۷ روز اخیر</h3><div id="top7"></div></div>
+  <div class="cards" id="kpis">
+    <div class="card kpi"><div class="k-lbl">در حال بارگذاری...</div><div class="v tnum">—</div></div>
   </div>
-  <div class="box"><h3>آخرین اجراها</h3><div id="runs"></div></div>
+
+  <!-- Unified Cargo Filter Bar -->
+  <div class="box" style="padding:14px 18px">
+    <div class="toolbar" style="margin-bottom:0">
+      <input id="dashCargoQ" placeholder="جستجو در مبدأ، مقصد، کالا، شرکت، تلفن..." style="width:280px" oninput="renderCargoCommandCenter()">
+      <div class="seg" id="dashBoardSeg">
+        <button type="button" class="on" onclick="setDashBoardTab('current',this)">بارهای فعلی کشف‌شده</button>
+        <button type="button" onclick="setDashBoardTab('probable',this)">سیگنال‌های بار محتمل</button>
+        <button type="button" onclick="setDashBoardTab('extracted',this)">آگهی‌های استخراج‌شده تلگرام</button>
+        <button type="button" onclick="setDashBoardTab('sources',this)">سهم منابع کشف بار</button>
+      </div>
+      <select id="dashModeFilter" onchange="renderCargoCommandCenter()">
+        <option value="">همه روش‌های حمل</option>
+        <option value="road">جاده‌ای</option>
+        <option value="sea">دریایی</option>
+        <option value="rail">ریلی</option>
+        <option value="air">هوایی</option>
+      </select>
+      <label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap">
+        <input type="checkbox" id="dashIranOnly" onchange="renderCargoCommandCenter()"> فقط مرتبط با ایران
+      </label>
+      <span class="sp"></span>
+      <span id="dashCorridorFilterInfo" class="muted"></span>
+      <button onclick="loadOverview()">به‌روزرسانی نما</button>
+    </div>
+  </div>
+
+  <!-- Focal 60/40 Cargo Intelligence Split -->
+  <div class="grid2">
+    <div class="box" id="dashCorridorCard">
+      <div class="box-head">
+        <h3>مسیرهای پرتقاضا و سهم منابع کشف بار</h3>
+        <div class="seg" id="dashCorridorSeg">
+          <button type="button" class="on" onclick="setDashVizMode('corridors',this)">کریدورهای بار (مبدأ ← مقصد)</button>
+          <button type="button" onclick="setDashVizMode('sources',this)">منابع استخراج و روند ۳۰ روزه</button>
+        </div>
+      </div>
+      <div class="sub-meta" id="dashCorridorMeta" style="margin-bottom:10px">تجمیع بارهای فعلی، آگهی‌های تلگرام و سیگنال‌های صادراتی · برای فیلتر کردن روی هر کریدور کلیک کنید</div>
+      <div id="dashCorridorChart" style="flex:1"></div>
+      <div class="fin-legend" id="dashCorridorLegend"></div>
+    </div>
+
+    <div class="box" id="dashForecastCard">
+      <div class="box-head">
+        <h3>رادار بارهای محتمل (پیش‌بینی ۳۰ و ۹۰ روزه)</h3>
+        <button class="btn-s" onclick="show('opps')">نمای کامل فرصت‌ها</button>
+      </div>
+      <div class="sub-meta" style="margin-bottom:10px">برآورد آمادگی ارسال از سیگنال‌های تولید، صادرات، بورس کالا و مناقصات</div>
+      <div id="dashForecastRadar" class="radar-list">
+        <div class="empty">در حال محاسبه رادار پیش‌بینی...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actionable Multi-Source Cargo Discovery Board -->
+  <div class="box" id="dashBoardCard">
+    <div class="box-head">
+      <h3 id="dashBoardTitle">تابلوی کشف بار فعلی (امتیازدهی چندمنبعی)</h3>
+      <div class="sub-meta" id="dashBoardMeta"></div>
+    </div>
+    <div class="tbl" id="dashBoardTbl" style="max-height:460px"></div>
+  </div>
 </section>
 
 <!-- CHANNELS -->
 <section class="page" id="p-channels">
-  <div class="toolbar">
-    <input id="chq" placeholder="جستجو در نام، یوزرنیم، دسته..." style="width:240px" oninput="renderChannels()">
-    <select id="chsec" onchange="renderChannels()"><option value="">همه بخش‌ها</option></select>
-    <select id="chst" onchange="renderChannels()"><option value="">همه وضعیت‌ها</option></select>
-    <select id="chkind" onchange="renderChannels()"><option value="">همه انواع</option><option value="public">عمومی</option><option value="invite">لینک دعوت</option><option value="bot">ربات</option></select>
-    <label class="muted"><input type="checkbox" id="chen" onchange="renderChannels()"> فقط فعال‌ها</label>
-    <span class="sp"></span><span class="muted" id="chcount"></span>
-  </div>
-  <div class="toolbar">
-    <button class="btn-p" onclick="jobSelected('full')">⬇ استخراج کامل انتخاب‌شده‌ها</button>
-    <button class="btn-o" onclick="jobSelected('update')">⟳ به‌روزرسانی انتخاب‌شده‌ها</button>
-    <button onclick="setEnabled(1)">فعال کردن</button>
-    <button onclick="setEnabled(0)">غیرفعال کردن</button>
-    <button onclick="exportSelected()">📥 Excel انتخاب‌شده‌ها</button>
-    <button class="btn-d" onclick="resetSelected()">پاک‌کردن پست‌ها و شروع از نو</button>
-    <button class="btn-d" onclick="deleteSelected()">حذف از فهرست</button>
-    <span class="sp"></span>
-    <button onclick="openModal('addModal')">＋ افزودن کانال</button>
-    <button onclick="document.getElementById('impFile').click()">📄 ورود فهرست از Excel / CSV</button>
-    <input type="file" id="impFile" accept=".xlsx,.csv,.txt" style="display:none" onchange="importList(this)">
+  <div class="box">
+    <div class="toolbar">
+      <input id="chq" placeholder="جستجو در نام، یوزرنیم، دسته..." style="width:240px" oninput="renderChannels()">
+      <select id="chsec" onchange="renderChannels()"><option value="">همه بخش‌ها</option></select>
+      <select id="chst" onchange="renderChannels()"><option value="">همه وضعیت‌ها</option></select>
+      <select id="chkind" onchange="renderChannels()"><option value="">همه انواع</option><option value="public">عمومی</option><option value="invite">لینک دعوت</option><option value="bot">ربات</option></select>
+      <label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="chen" onchange="renderChannels()"> فقط فعال‌ها</label>
+      <span class="sp"></span><span class="muted tnum" id="chcount"></span>
+    </div>
+    <div class="toolbar" style="margin-bottom:0">
+      <button class="btn-p" onclick="jobSelected('full')">استخراج کامل انتخاب‌شده‌ها</button>
+      <button class="btn-o" onclick="jobSelected('update')">به‌روزرسانی انتخاب‌شده‌ها</button>
+      <button onclick="setEnabled(1)">فعال کردن</button>
+      <button onclick="setEnabled(0)">غیرفعال کردن</button>
+      <button onclick="exportSelected()">خروجی Excel انتخاب‌شده‌ها</button>
+      <button class="btn-d" onclick="resetSelected()">پاک‌کردن پست‌ها</button>
+      <button class="btn-d" onclick="deleteSelected()">حذف از فهرست</button>
+      <span class="sp"></span>
+      <button onclick="openModal('addModal')">افزودن کانال</button>
+      <button onclick="document.getElementById('impFile').click()">ورود Excel / CSV</button>
+      <input type="file" id="impFile" accept=".xlsx,.csv,.txt" style="display:none" onchange="importList(this)">
+    </div>
   </div>
   <div class="tbl"><table><thead><tr>
     <th><input type="checkbox" id="chall" onchange="toggleAll(this)"></th><th>ردیف</th><th>نام / عنوان</th><th>یوزرنیم</th><th>بخش</th><th>نوع</th>
@@ -149,14 +351,17 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 <!-- RUN -->
 <section class="page" id="p-run">
   <div class="box">
-    <div class="toolbar"><h3 style="margin:0">کار جاری</h3><span class="sp"></span>
-      <select id="runMethod"><option value="">روش: طبق تنظیمات</option><option value="auto">خودکار</option><option value="web">وب (بدون حساب)</option><option value="api">API تلگرام</option></select>
-      <button class="btn-p" onclick="startJob('full')">⬇ استخراج کامل همه کانال‌های فعال</button>
-      <button class="btn-o" onclick="startJob('update')">⟳ به‌روزرسانی همه کانال‌های فعال</button>
-      <button class="btn-d" id="cancelBtn" onclick="cancelJob()" disabled>■ توقف</button>
+    <div class="box-head">
+      <h3>اجرای استخراج کانال‌های تلگرام</h3>
+      <div class="toolbar" style="margin-bottom:0">
+        <select id="runMethod"><option value="">روش: طبق تنظیمات</option><option value="auto">خودکار</option><option value="web">وب (بدون حساب)</option><option value="api">API تلگرام</option></select>
+        <button class="btn-p" onclick="startJob('full')">استخراج کامل همه فعال‌ها</button>
+        <button class="btn-o" onclick="startJob('update')">به‌روزرسانی همه فعال‌ها</button>
+        <button class="btn-d" id="cancelBtn" onclick="cancelJob()" disabled>توقف</button>
+      </div>
     </div>
     <div class="progress"><div id="pbar" style="width:0"></div></div>
-    <div class="cards" style="margin-top:12px" id="jobCards"></div>
+    <div class="cards" style="margin-top:14px;margin-bottom:14px" id="jobCards"></div>
     <div class="log" id="log"></div>
   </div>
   <div class="box"><h3>نتیجه هر کانال در آخرین اجرا <span class="muted" id="runTitle"></span></h3><div id="runDetail"></div></div>
@@ -164,23 +369,32 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 
 <!-- POSTS -->
 <section class="page" id="p-posts">
-  <div class="toolbar">
-    <input id="pq" placeholder="جستجو در متن (مثلاً: کانتینر بندرعباس)" style="width:280px" onkeydown="if(event.key==='Enter')loadPosts(1)">
-    <select id="pch" style="max-width:260px"><option value="">همه کانال‌ها</option></select>
-    <input id="pfrom" placeholder="از تاریخ ۱۴۰۵/۰۹/۰۱" style="width:150px">
-    <input id="pto" placeholder="تا تاریخ" style="width:120px">
-    <label class="muted"><input type="checkbox" id="pfr"> فقط آگهی بار</label>
-    <label class="muted"><input type="checkbox" id="pnew"> فقط تازه‌های آخرین اجرا</label>
-    <button class="btn-p" onclick="loadPosts(1)">جستجو</button>
+  <div class="box">
+    <div class="toolbar" style="margin-bottom:0">
+      <input id="pq" placeholder="جستجو در متن (مثلاً: کانتینر بندرعباس)" style="width:270px" onkeydown="if(event.key==='Enter')loadPosts(1)">
+      <select id="pch" style="max-width:250px"><option value="">همه کانال‌ها</option></select>
+      <input id="pfrom" placeholder="از تاریخ ۱۴۰۵/۰۹/۰۱" style="width:150px">
+      <input id="pto" placeholder="تا تاریخ" style="width:120px">
+      <label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="pfr"> فقط آگهی بار</label>
+      <label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="pnew"> فقط تازه‌ها</label>
+      <button class="btn-p" onclick="loadPosts(1)">جستجو</button>
+    </div>
   </div>
-  <div id="pinfo" class="muted"></div><div id="plist"></div><div class="pager" id="ppager"></div>
+  <div id="pinfo" class="muted" style="margin-bottom:10px"></div>
+  <div id="plist"></div>
+  <div class="pager" id="ppager"></div>
 </section>
 
 <!-- FREIGHT -->
 <section class="page" id="p-freight">
-  <div class="note">این فهرست را موتور قاعده‌محور سامانه از متن فارسی پست‌ها ساخته است. آگهی پیام‌رسان (رده D) بدون تماس با <b>شماره رسمی</b> صاحب بار معتبر فرض نمی‌شود؛ فرصت‌های تازه برای تأیید به «صف بررسی انسانی» هم فرستاده می‌شوند.</div>
-  <div class="toolbar"><input id="fq" placeholder="جستجو: مبدأ، مقصد، کالا..." style="width:260px" onkeydown="if(event.key==='Enter')loadFreight(1)">
-    <input id="ffrom" placeholder="از تاریخ" style="width:120px"><button class="btn-p" onclick="loadFreight(1)">نمایش</button></div>
+  <div class="note info">این فهرست از متن پست‌های کانال‌ها استخراج شده است. آگهی پیام‌رسان (رده D) پیش از تماس با شماره رسمی صاحب بار قطعی تلقی نمی‌شود؛ موارد جدید به «صف بررسی انسانی» نیز ارسال می‌شوند.</div>
+  <div class="box" style="padding:14px 18px">
+    <div class="toolbar" style="margin-bottom:0">
+      <input id="fq" placeholder="جستجو: مبدأ، مقصد، کالا..." style="width:280px" onkeydown="if(event.key==='Enter')loadFreight(1)">
+      <input id="ffrom" placeholder="از تاریخ" style="width:140px">
+      <button class="btn-p" onclick="loadFreight(1)">نمایش آگهی‌ها</button>
+    </div>
+  </div>
   <div class="tbl"><table><thead><tr><th>تاریخ</th><th>کانال</th><th>دسته</th><th>مبدأ</th><th>مقصد</th><th>کالا</th><th>مقدار</th><th>روش</th><th>بین‌المللی</th><th>تلفن</th><th>متن</th></tr></thead><tbody id="fbody"></tbody></table></div>
   <div class="pager" id="fpager"></div>
 </section>
@@ -194,31 +408,36 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
       <label>تا تاریخ (اختیاری)</label><input id="xto" placeholder="1405/09/17">
       <label>فقط آگهی‌های بار</label><input type="checkbox" id="xfr">
       <label>شیت برای کانال‌های بدون پست</label><input type="checkbox" id="xempty">
-      <span></span><div><button class="btn-p" onclick="doExport()">📥 ساخت و دانلود</button></div>
+      <span></span><div><button class="btn-p" onclick="doExport()">ساخت و دانلود Excel</button></div>
     </div>
-    <p class="muted">ساختار فایل: «راهنما»، «فهرست کانال‌ها» (با پیوند به شیت هر کانال)، «تازه‌ها» (پست‌های آخرین اجرا)، «آگهی‌های بار»، و یک شیت جدا برای هر کانال با همه پست‌ها.</p>
+    <p class="muted" style="margin-bottom:0">ساختار خروجی شامل راهنما، فهرست کانال‌ها، پست‌های تازه، آگهی‌های بار و شیت مجزا برای هر کانال است.</p>
   </div>
   <div class="box"><h3>فایل‌های ساخته‌شده</h3><div id="xlist"></div></div>
 </section>
 
 <!-- SETTINGS -->
 <section class="page" id="p-settings">
-  <div class="note">تلگرام در ایران فیلتر است: سامانه را روی رایانه‌ای اجرا کنید که به t.me دسترسی دارد، یا پراکسی را تنظیم کنید. روش «وب» فقط کانال‌های عمومی با پیش‌نمایش وب را می‌خواند؛ گروه‌ها، لینک‌های دعوت و کانال‌های بدون پیش‌نمایش به روش «API» (ورود با حساب تلگرام خودتان) نیاز دارند.</div>
-  <div class="box"><h3>روش و سرعت</h3><div class="form" id="sform1"></div></div>
+  <div class="note">روش «وب» تنها کانال‌های عمومی دارای پیش‌نمایش وب را می‌خواند؛ برای گروه‌ها و لینک‌های دعوت از روش «API» (حساب تلگرام) یا پراکسی استفاده کنید.</div>
+  <div class="box"><h3>روش و سرعت جمع‌آوری</h3><div class="form" id="sform1"></div></div>
   <div class="box"><h3>ورود به تلگرام (روش API)</h3>
     <div class="form">
       <label>api_id</label><input id="s_api_id" class="mono">
-      <div class="hint">از my.telegram.org ← API development tools بگیرید. این کلید شخصی است؛ آن را به کسی ندهید.</div>
+      <div class="hint">از بخش API development tools در my.telegram.org دریافت کنید.</div>
       <label>api_hash</label><input id="s_api_hash" class="mono" type="password">
       <label>عضویت خودکار در لینک‌های دعوت</label><input type="checkbox" id="s_join_invites">
-      <div class="hint">اگر روشن باشد، حساب شما برای خواندن لینک‌های دعوت عضو آن گروه‌ها می‌شود.</div>
+      <div class="hint">در صورت فعال بودن، حساب شما برای خواندن لینک‌های دعوت عضو گروه می‌شود.</div>
       <span></span><div><button class="btn-p" onclick="saveSettings()">ذخیره تنظیمات</button></div>
     </div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
     <div id="tgStatus" class="muted" style="margin-bottom:10px"></div>
-    <div class="toolbar"><input id="tgPhone" placeholder="شماره با کد کشور: +98912..." class="mono" style="width:220px"><button onclick="tgSend()">ارسال کد</button>
-      <input id="tgCode" placeholder="کد دریافتی" class="mono" style="width:120px"><input id="tgPass" type="password" placeholder="رمز دومرحله‌ای (اگر دارید)" style="width:200px">
-      <button class="btn-p" onclick="tgSignIn()">ورود</button><button class="btn-d" onclick="tgLogout()">خروج از حساب</button></div>
+    <div class="toolbar" style="margin-bottom:0">
+      <input id="tgPhone" placeholder="شماره با کد کشور: +98912..." class="mono" style="width:210px">
+      <button onclick="tgSend()">ارسال کد</button>
+      <input id="tgCode" placeholder="کد دریافتی" class="mono" style="width:120px">
+      <input id="tgPass" type="password" placeholder="رمز دومرحله‌ای (در صورت وجود)" style="width:200px">
+      <button class="btn-p" onclick="tgSignIn()">ورود</button>
+      <button class="btn-d" onclick="tgLogout()">خروج از حساب</button>
+    </div>
   </div>
   <div class="box"><h3>خودکارسازی و امتیازدهی</h3><div class="form" id="sform2"></div></div>
   <div><button class="btn-p" onclick="saveSettings()">ذخیره همه تنظیمات</button></div>
@@ -228,21 +447,22 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 <section class="page" id="p-ai">
   <div id="aiStatusBox" class="note">در حال بررسی وضعیت سرویس هوش مصنوعی...</div>
   <div class="box">
-    <div class="toolbar"><h3 style="margin:0">مدل‌های فعال یکپارچه‌شده</h3><span class="sp"></span>
-      <button class="btn-o" id="aiTestAllBtn" onclick="testAllAiModels()">⚡ تست اتصال همه ۶ مدل</button>
+    <div class="box-head">
+      <h3>مدل‌های فعال یکپارچه‌شده</h3>
+      <button class="btn-o" id="aiTestAllBtn" onclick="testAllAiModels()">تست اتصال همه ۶ مدل</button>
     </div>
     <div class="tbl" id="aiModelsBox"></div>
   </div>
-  <div class="grid2">
+  <div class="grid2-eq">
     <div class="box">
       <h3>تحلیل هوشمند آگهی بار و استخراج فیلدها</h3>
       <div class="toolbar">
         <label class="muted">مدل:</label>
         <select id="aiAnalyzeModel"></select>
-        <button class="btn-p" id="aiAnalyzeBtn" onclick="runAiAnalyze()">🤖 تحلیل متن بار</button>
+        <button class="btn-p" id="aiAnalyzeBtn" onclick="runAiAnalyze()">تحلیل متن بار</button>
         <button onclick="fillAiSample()">نمونه متن</button>
       </div>
-      <textarea id="aiText" rows="5" style="width:100%;line-height:1.8" placeholder="متن آگهی تلگرام یا مناقصه حمل بار را اینجا قرار دهید یا از بخش «جستجوی پست‌ها» دکمه تحلیل AI را بزنید..."></textarea>
+      <textarea id="aiText" rows="5" style="width:100%" placeholder="متن آگهی تلگرام یا مناقصه حمل بار را اینجا قرار دهید یا از بخش «جستجوی پست‌ها» تحلیل را بزنید..."></textarea>
       <div id="aiAnalyzeOut"></div>
     </div>
     <div class="box">
@@ -250,14 +470,14 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
       <div class="toolbar">
         <label class="muted">مدل:</label>
         <select id="aiChatModel"></select>
-        <label class="muted"><input type="checkbox" id="aiCtx" checked> آمار سامانه</label>
-        <label class="muted"><input type="checkbox" id="aiUseTools" checked> ابزارهای کدال/بورس (MCP)</label>
+        <label class="muted" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="aiCtx" checked> آمار سامانه</label>
+        <label class="muted" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="aiUseTools" checked> ابزارهای کدال/بورس</label>
         <span class="sp"></span>
         <button onclick="clearAiChat()">پاک‌کردن</button>
       </div>
-      <div class="ai-chat" id="aiChatLog"><div class="empty">پرسشی درباره آگهی‌های بار، صورت‌های مالی کدال یا وضعیت نمادهای بورس بپرسید.</div></div>
+      <div class="ai-chat" id="aiChatLog"><div class="empty">پرسشی درباره آگهی‌های بار، کریدورهای صادراتی یا گزارش‌های کدال بپرسید.</div></div>
       <div class="toolbar" style="margin-bottom:0">
-        <input id="aiChatInput" style="flex:1" placeholder="مثلاً: گزارش فعالیت ماهانه و صورت سود و زیان فولاد را بررسی کن و فرصت حمل بده..." onkeydown="if(event.key==='Enter')sendAiChat()">
+        <input id="aiChatInput" style="flex:1" placeholder="مثلاً: گزارش فعالیت ماهانه فولاد و فرصت‌های بار صادراتی را بررسی کن..." onkeydown="if(event.key==='Enter')sendAiChat()">
         <button class="btn-p" id="aiChatBtn" onclick="sendAiChat()">ارسال</button>
       </div>
     </div>
@@ -266,16 +486,17 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 
 <!-- OPPORTUNITIES & PROPENSITY -->
 <section class="page" id="p-opps">
-  <div id="regimeBanner" class="note">در حال بارگذاری وضعیت رژیم عملیاتی...</div>
+  <div id="regimeBanner" class="note info">در حال بارگذاری وضعیت رژیم عملیاتی...</div>
   <div class="box">
-    <div class="toolbar">
-      <h3 style="margin:0">فرصت‌های امتیازدهی‌شده (مقایسه، تأیید و برچسب‌گذاری)</h3>
-      <span class="sp"></span>
-      <input id="oppReviewer" placeholder="نام اپراتور (برای ثبت برچسب)" style="width:170px">
-      <button class="btn-o" onclick="rescoreOpps()">⟳ امتیازدهی دوباره</button>
+    <div class="box-head">
+      <h3>فرصت‌های امتیازدهی‌شده (مقایسه، تأیید و برچسب‌گذاری)</h3>
+      <div class="toolbar" style="margin-bottom:0">
+        <input id="oppReviewer" placeholder="نام اپراتور" style="width:165px">
+        <button class="btn-o" onclick="rescoreOpps()">امتیازدهی دوباره</button>
+      </div>
     </div>
     <div class="toolbar">
-      <input id="oppQ" placeholder="جستجو در مبدأ، مقصد، کالا..." style="width:220px" oninput="loadOpps()">
+      <input id="oppQ" placeholder="جستجو در مبدأ، مقصد، کالا..." style="width:230px" oninput="loadOpps()">
       <select id="oppRoute" onchange="loadOpps()">
         <option value="">همه مسیرها</option>
         <option value="direct">نمایش مستقیم</option>
@@ -293,20 +514,20 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
         <option value="tr">ترکی</option>
         <option value="en">انگلیسی</option>
       </select>
-      <label class="muted"><input type="checkbox" id="oppIran" onchange="loadOpps()"> فقط مرتبط با ایران</label>
+      <label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="oppIran" onchange="loadOpps()"> فقط مرتبط با ایران</label>
       <span class="sp"></span>
-      <span class="muted" id="oppStats"></span>
+      <span class="muted tnum" id="oppStats"></span>
     </div>
     <div id="oppList"></div>
   </div>
   <div class="grid2">
     <div class="box">
-      <h3>پیش‌بینی آمادگی ارسال شرکت‌ها (لایه E — رتبه‌بندی جداگانه)</h3>
-      <p class="muted" style="margin-top:0">این پیش‌بینی‌ها بر پایه سیگنال‌های کدال، گزارش فعالیت ماهانه، بورس کالا و اخبار با وزن‌دهی و تضعیف نمایی محاسبه می‌شوند و وارد امتیاز فرصت‌های قطعی نمی‌شوند.</p>
+      <h3>پیش‌بینی آمادگی ارسال شرکت‌ها (لایه E)</h3>
+      <p class="muted" style="margin-top:0">محاسبه‌شده از سیگنال‌های کدال، فعالیت ماهانه، بورس کالا و اخبار با تضعیف زمانی و جدا از فرصت‌های قطعی.</p>
       <div class="tbl" id="forecastTbl"></div>
     </div>
     <div class="box">
-      <h3>جفت‌های نامزد ادغام (Dedup شباهت ۰٫۶۰ تا ۰٫۸۵)</h3>
+      <h3>جفت‌های نامزد ادغام (شباهت ۰٫۶۰ تا ۰٫۸۵)</h3>
       <div class="tbl" id="candTbl"></div>
     </div>
   </div>
@@ -315,17 +536,18 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 <!-- SOURCES, ADAPTIVE SCHEDULER & CODAL -->
 <section class="page" id="p-sources">
   <div class="box">
-    <div class="toolbar">
-      <h3 style="margin:0">زمان‌بند تطبیقی منابع (<span class="mono">λ̂</span> Cho &amp; Garcia-Molina) و اعتبار بتا</h3>
-      <span class="sp"></span>
-      <button onclick="decaySources()">📉 تضعیف بازخورد قدیمی (×۰٫۹)</button>
-      <button class="btn-o" onclick="loadSources()">⟳ به‌روزرسانی</button>
+    <div class="box-head">
+      <h3>زمان‌بند تطبیقی منابع (<span class="mono">λ̂</span>) و اعتبار بتا</h3>
+      <div class="toolbar" style="margin-bottom:0">
+        <button onclick="decaySources()">تضعیف بازخورد قدیمی (×۰٫۹)</button>
+        <button class="btn-o" onclick="loadSources()">به‌روزرسانی</button>
+      </div>
     </div>
     <div class="tbl" id="sourcesTbl"></div>
   </div>
-  <div class="grid2">
+  <div class="grid2-eq">
     <div class="box">
-      <h3>ورود داده چندمنبعی (Codal JSON / IME CSV / News CSV / Telegram Desktop)</h3>
+      <h3>ورود داده چندمنبعی</h3>
       <div class="toolbar">
         <select id="ingSource">
           <option value="codal">کدال (JSON جستجو)</option>
@@ -337,47 +559,195 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
         <input type="file" id="ingFile" accept=".json,.csv,.txt" onchange="uploadIngestFile(this)">
         <button class="btn-p" onclick="submitIngestText()">ثبت و استخراج</button>
       </div>
-      <textarea id="ingText" rows="5" style="width:100%" placeholder="یا محتوای JSON / CSV / متن مناقصه را اینجا بچسبانید..."></textarea>
+      <textarea id="ingText" rows="5" style="width:100%" placeholder="محتوای JSON / CSV / متن مناقصه را اینجا بچسبانید..."></textarea>
       <div id="ingRes" class="muted" style="margin-top:8px"></div>
     </div>
     <div class="box">
-      <h3>بازرسی و ورود گزارش فعالیت ماهانه کدال (Excel .xls / .xlsx)</h3>
+      <h3>بازرسی گزارش فعالیت ماهانه کدال (Excel)</h3>
       <div class="toolbar">
         <input id="cmSymbol" placeholder="نماد (مثلاً فولاد)" style="width:120px">
         <input id="cmCompany" placeholder="نام شرکت (اختیاری)" style="width:170px">
         <input type="file" id="cmFile" accept=".xls,.xlsx">
       </div>
       <div class="toolbar">
-        <button onclick="runCodalExcel('inspect')">🔍 بازرسی ستون‌ها و ممیزی ۱٪</button>
-        <button class="btn-p" onclick="runCodalExcel('import')">📥 استخراج و ثبت سیگنال‌ها</button>
+        <button onclick="runCodalExcel('inspect')">بازرسی ستون‌ها و ممیزی ۱٪</button>
+        <button class="btn-p" onclick="runCodalExcel('import')">استخراج و ثبت سیگنال‌ها</button>
       </div>
       <div id="cmResult" class="muted"></div>
     </div>
   </div>
   <div class="box">
-    <h3>بایگانی خام تغییرناپذیر (RawSnapshot · SHA-256)</h3>
+    <h3>بایگانی خام تغییرناپذیر (SHA-256)</h3>
     <div class="tbl" id="snapTbl"></div>
+  </div>
+</section>
+
+<!-- DEDICATED CODAL, TSETMC & MCP DATA PAGE (MOVED FROM MAIN DASHBOARD) -->
+<section class="page" id="p-codal">
+  <div id="cmcpBanner" class="note info">در حال بارگذاری داده‌های کدال و بازار سرمایه (<span class="mono">Alilnvest-Codal</span> + <span class="mono">iran-bourse-mcp</span> + <span class="mono">TSETMC Live</span>)...</div>
+
+  <!-- Financial Charting Widget -->
+  <div class="box" id="finChartCard">
+    <div class="box-head">
+      <h3>نمودار تحلیلی کدال، فروش ماهانه و بازار سرمایه</h3>
+      <div class="toolbar" style="margin-bottom:0">
+        <div class="seg" id="finChartSeg">
+          <button type="button" class="on" onclick="setFinChartMode('monthly',this)">فروش ماهانه و صادرات (تن)</button>
+          <button type="button" onclick="setFinChartMode('statements',this)">صورت‌های مالی کدال (م.ریال)</button>
+          <button type="button" onclick="setFinChartMode('market',this)">بازار سرمایه TSETMC</button>
+        </div>
+        <select id="finSym" onchange="renderDashFinAll()"><option value="">همه نمادهای رصدشده</option></select>
+        <label class="muted" style="display:flex;align-items:center;gap:5px;white-space:nowrap"><input type="checkbox" id="finLive" onchange="toggleFinAutoRefresh()"> خودکار (۳۰ث)</label>
+        <button class="btn-o" id="dashSyncBtn" onclick="syncDashFinNow()">همگام‌سازی زنده</button>
+      </div>
+    </div>
+    <div class="fin-meta" id="finMetaLine">در حال دریافت داده‌های Alilnvest-Codal و iran-bourse-mcp...</div>
+    <div id="finChart"></div>
+    <div class="fin-legend" id="finChartLegend"></div>
+  </div>
+
+  <!-- High-Density Financial Data Grid -->
+  <div class="box" id="finGridCard">
+    <div class="box-head">
+      <h3>جدول جامع داده‌های مالی کدال، فروش ماهانه و بورس</h3>
+      <div class="toolbar" style="margin-bottom:0">
+        <div class="seg" id="finGridSeg">
+          <button type="button" class="on" onclick="setFinGridTab('statements',this)">صورت‌های مالی (Alilnvest)</button>
+          <button type="button" class="off" onclick="setFinGridTab('monthly',this)">فروش ماهانه</button>
+          <button type="button" class="off" onclick="setFinGridTab('market',this)">تابلوی بازار سرمایه</button>
+        </div>
+        <input id="finQ" placeholder="جستجو نماد، شرکت، سرفصل..." style="width:190px" oninput="renderDashFinGrid()">
+        <select id="finStmtFilter" onchange="renderDashFinGrid()">
+          <option value="">همه صورت‌های مالی</option>
+          <option value="income_statement">صورت سود و زیان</option>
+          <option value="balance_sheet">ترازنامه</option>
+          <option value="cash_flow">جریان وجوه نقد</option>
+        </select>
+      </div>
+    </div>
+    <div class="tbl" id="finGridTbl" style="max-height:390px"></div>
+  </div>
+
+  <!-- Live Market Watch & MCP Tool Runner -->
+  <div class="grid2">
+    <div class="box">
+      <div class="box-head">
+        <h3>تابلوی زنده نمادهای بارآور (TSETMC / Market Watch)</h3>
+        <span class="muted tnum" id="cmcpSyncTime"></span>
+      </div>
+      <div class="tbl" id="cmcpQuotesTbl" style="max-height:340px;flex:1"></div>
+    </div>
+    <div class="box">
+      <h3>اجرای مستقیم ابزارهای <span class="mono">iran-bourse-mcp</span> و <span class="mono">Alilnvest-Codal</span></h3>
+      <div class="toolbar">
+        <select id="cmcpToolName" onchange="toggleStmtType()">
+          <option value="monthly_activity">monthly_activity (فعالیت ماهانه و صادرات)</option>
+          <option value="alinvest_financial_statement">alinvest_financial_statement (صورت مالی)</option>
+          <option value="codal_filings">codal_filings (اطلاعیه‌های کدال)</option>
+          <option value="codal_letter">codal_letter (متن و جدول اطلاعیه)</option>
+          <option value="codal_company">codal_company (مشخصات ناشر)</option>
+          <option value="tsetmc_search">tsetmc_search (جستجوی زنده TSETMC)</option>
+          <option value="tsetmc_symbol">tsetmc_symbol (قیمت زنده نماد)</option>
+          <option value="market_watch">market_watch (رصد کل سبد)</option>
+        </select>
+        <input id="cmcpToolSym" value="فولاد" placeholder="نماد یا کد..." style="width:120px">
+        <select id="cmcpStmtType" style="display:none">
+          <option value="income_statement">صورت سود و زیان</option>
+          <option value="balance_sheet">ترازنامه</option>
+          <option value="cash_flow">جریان وجوه نقد</option>
+        </select>
+        <button class="btn-p" id="cmcpRunToolBtn" onclick="runCodalMcpTool()">اجرای ابزار</button>
+      </div>
+      <div id="cmcpToolOut" class="ai-res" style="max-height:280px;overflow:auto;flex:1"><span class="muted">یک ابزار و نماد را انتخاب کرده و دکمه اجرا را بزنید.</span></div>
+    </div>
+  </div>
+
+  <!-- Monthly Activity & Codal Filings -->
+  <div class="grid2">
+    <div class="box">
+      <h3>گزارش فعالیت ماهانه و صادرات شرکت‌ها</h3>
+      <div class="tbl" id="cmcpMonthlyTbl" style="max-height:300px;flex:1"></div>
+    </div>
+    <div class="box">
+      <h3>آخرین اطلاعیه‌های کدال کشف‌بار</h3>
+      <div class="tbl" id="cmcpFilingsTbl" style="max-height:300px;flex:1"></div>
+    </div>
+  </div>
+
+  <!-- Extracted Financial Statements Overview -->
+  <div class="box">
+    <h3>کارت‌های خلاصه صورت‌های مالی کدال (<span class="mono">Alilnvest-Codal</span>)</h3>
+    <div id="cmcpStmtsBox"></div>
+  </div>
+
+  <!-- Configuration, Worker Script & Sync Log -->
+  <div class="box">
+    <div class="box-head">
+      <h3>پیکربندی اتصال زنده بازار سرمایه و سرور MCP</h3>
+      <div class="toolbar" style="margin-bottom:0">
+        <button class="btn-o" id="cmcpSyncBtn" onclick="syncCodalMcpNow()">همگام‌سازی و تبدیل به سیگنال بار</button>
+        <button onclick="testRemoteMcp()">تست سرور MCP</button>
+        <button class="btn-p" onclick="saveCodalMcpSettings()">ذخیره پیکربندی</button>
+      </div>
+    </div>
+    <div class="form">
+      <label>حالت اجرا</label>
+      <select id="cmcp_mode">
+        <option value="hybrid_live">ترکیبی زنده (TSETMC زنده + شبیه‌سازی/MCP کدال)</option>
+        <option value="remote_mcp">فقط سرور راه دور iran-bourse-mcp</option>
+        <option value="simulation">شبیه‌سازی کامل آفلاین (Alilnvest + MCP)</option>
+      </select>
+      <label>آدرس سرور iran-bourse-mcp (اختیاری)</label>
+      <input id="cmcp_url" class="mono" placeholder="https://mcp.yourdomain.ir/mcp">
+      <div class="hint">در صورت استقرار iran-bourse-mcp روی سرور داخل ایران، نشانی HTTPS آن را وارد کنید.</div>
+      <label>توکن Bearer سرور MCP (اختیاری)</label>
+      <input id="cmcp_tok" type="password" class="mono" placeholder="در پاسخ API به صورت *** مخفی می‌ماند">
+      <label>دریافت زنده قیمت از TSETMC</label><input type="checkbox" id="cmcp_tsetmc">
+      <label>همگام‌سازی خودکار پس‌زمینه</label>
+      <div class="toolbar" style="margin:0"><input type="checkbox" id="cmcp_auto"> هر <input id="cmcp_int" type="number" min="30" max="3600" style="width:85px"> ثانیه</div>
+      <label>نمادهای صادراتی رصدشده</label>
+      <input id="cmcp_syms" placeholder="فولاد، فملی، نوری، زاگرس، شپدیس، شگویا، مارون، کچاد">
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="box">
+      <div class="box-head">
+        <h3>اسکریپت Worker ایران (<span class="mono">Alilnvest-Codal</span>)</h3>
+        <div class="toolbar" style="margin-bottom:0">
+          <button onclick="downloadWorkerScript()">دانلود codal_collector.py</button>
+          <button class="btn-o" onclick="simulateWorkerPush()">تست دریافت Worker</button>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:0">برای اجرا روی سرور داخل ایران و ارسال خودکار به <span class="mono">POST /api/worker/push</span> با کلید <span class="mono">X-Worker-Key</span>.</p>
+      <pre id="cmcpWorkerCode" class="log" style="height:210px;direction:ltr;text-align:left"></pre>
+    </div>
+    <div class="box">
+      <h3>رخدادهای همگام‌سازی و فراخوانی ابزارها</h3>
+      <div class="tbl" id="cmcpLogTbl" style="max-height:270px;flex:1"></div>
+    </div>
   </div>
 </section>
 
 <!-- ALERTS ENGINE -->
 <section class="page" id="p-alerts">
-  <div class="note">موتور هشدار به‌صورت پیش‌فرض خاموش است. توکن‌های ربات و کلید Webhook در پاسخ API به صورت <span class="mono">***</span> ماسک می‌شوند و هیچ آدرس شبکه محلی (SSRF) مجاز نیست.</div>
+  <div class="note">موتور هشدار به‌صورت پیش‌فرض خاموش است. توکن‌های ربات و کلید Webhook در پاسخ API به صورت <span class="mono">***</span> ماسک می‌شوند.</div>
   <div class="box">
-    <div class="toolbar">
-      <label><input type="checkbox" id="al_enabled"> <b>فعال‌سازی ارسال خودکار هشدارها (هر ۵ دقیقه و پس از امتیازدهی)</b></label>
-      <span class="sp"></span>
-      <span id="alQuietBadge" class="badge"></span>
-      <button onclick="runAlertsNow(true)">🧪 اجرای آزمایشی (Dry-Run)</button>
-      <button class="btn-o" onclick="runAlertsNow(false)">🔔 ارسال فوری</button>
+    <div class="box-head">
+      <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="al_enabled"> <b>فعال‌سازی ارسال خودکار هشدارها (هر ۵ دقیقه و پس از امتیازدهی)</b></label>
+      <div class="toolbar" style="margin-bottom:0">
+        <span id="alQuietBadge" class="st-tag"></span>
+        <button onclick="runAlertsNow(true)">اجرای آزمایشی</button>
+        <button class="btn-o" onclick="runAlertsNow(false)">ارسال فوری</button>
+      </div>
     </div>
     <div class="form">
       <label>حداقل امتیاز (min_score)</label><input id="al_min_score" type="number" step="0.05" min="0" max="1">
       <label>مسیرهای مجاز</label><div id="alRoutesBox" class="toolbar" style="margin:0">
-        <label><input type="checkbox" class="al-rt" value="direct"> نمایش مستقیم</label>
-        <label><input type="checkbox" class="al-rt" value="human_review"> بررسی انسانی</label>
-        <label><input type="checkbox" class="al-rt" value="legal_review"> بررسی حقوقی</label>
-        <label><input type="checkbox" class="al-rt" value="audit_sample"> کنترل کیفیت</label>
+        <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" class="al-rt" value="direct"> نمایش مستقیم</label>
+        <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" class="al-rt" value="human_review"> بررسی انسانی</label>
+        <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" class="al-rt" value="legal_review"> بررسی حقوقی</label>
+        <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" class="al-rt" value="audit_sample"> کنترل کیفیت</label>
       </div>
       <label>فقط بارهای مرتبط با ایران</label><input type="checkbox" id="al_iran_only">
       <label>بیشینه سن آگهی (ساعت)</label><input id="al_max_age_hours" type="number" min="1" max="720">
@@ -386,7 +756,7 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
       <div class="toolbar" style="margin:0"><input id="al_qstart" type="number" min="0" max="23" style="width:80px"> تا <input id="al_qend" type="number" min="0" max="23" style="width:80px"></div>
     </div>
   </div>
-  <div class="grid2">
+  <div class="grid2-eq">
     <div class="box">
       <h3>کانال‌های تلگرام و بله</h3>
       <div class="form" style="grid-template-columns:160px 1fr">
@@ -402,7 +772,7 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
       </div>
     </div>
     <div class="box">
-      <h3>Webhook (HMAC-SHA256) و خلاصه ایمیل</h3>
+      <h3>Webhook (HMAC-SHA256) و ایمیل</h3>
       <div class="form" style="grid-template-columns:160px 1fr">
         <label>Webhook فعال</label><input type="checkbox" id="al_wh_en">
         <label>آدرس Webhook</label><input id="al_wh_url" class="mono" placeholder="https://example.com/hook">
@@ -413,7 +783,7 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
         <label>سرور SMTP</label><input id="al_em_smtp" class="mono">
         <label>نشانی فرستنده</label><input id="al_em_from" class="mono">
       </div>
-      <div class="toolbar" style="margin-top:12px"><span class="sp"></span><button class="btn-p" onclick="saveAlertSettings()">💾 ذخیره تنظیمات هشدار</button></div>
+      <div class="toolbar" style="margin-top:14px;margin-bottom:0"><span class="sp"></span><button class="btn-p" onclick="saveAlertSettings()">ذخیره تنظیمات هشدار</button></div>
     </div>
   </div>
   <div class="box"><h3>گزارش ارسال‌ها و پیش‌نمایش‌ها</h3><div class="tbl" id="alLogTbl"></div></div>
@@ -421,142 +791,45 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 
 <!-- EVALUATION, GOLD BLIND WORKBENCH & LEADTIME -->
 <section class="page" id="p-analytics">
-  <div class="grid2">
+  <div class="grid2-eq">
     <div class="box">
-      <div class="toolbar">
-        <h3 style="margin:0">ارزیابی مجموعه طلایی (۸۰٪ Tune / ۲۰٪ Holdout)</h3>
-        <span class="sp"></span>
-        <select id="evalMode"><option value="rule">قواعد (Rule-based)</option><option value="hybrid">ترکیبی با AI ضدتوهم</option></select>
-        <button class="btn-p" onclick="runGoldEval('tune')">▶ ارزیابی Tune</button>
-        <button class="btn-o" onclick="runGoldEval('holdout')">🔒 ارزیابی Holdout</button>
+      <div class="box-head">
+        <h3>ارزیابی مجموعه طلایی (۸۰٪ Tune / ۲۰٪ Holdout)</h3>
+        <div class="toolbar" style="margin-bottom:0">
+          <select id="evalMode"><option value="rule">قواعد (Rule-based)</option><option value="hybrid">ترکیبی با AI ضدتوهم</option></select>
+          <button class="btn-p" onclick="runGoldEval('tune')">ارزیابی Tune</button>
+          <button class="btn-o" onclick="runGoldEval('holdout')">ارزیابی Holdout</button>
+        </div>
       </div>
-      <div id="evalRes" class="muted">برای مشاهده Precision / Recall / F1 روی هر بخش کلیک کنید. در ارزیابی Holdout جزئیات خطای هر سند مخفی می‌ماند.</div>
-      <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
-      <div class="toolbar">
-        <button onclick="calcKappa()">سنجش توافق برچسب‌زن‌ها (Cohen's κ)</button>
-        <button onclick="checkAuditChain()">🔐 راستی‌آزمایی زنجیره ممیزی SHA-256</button>
+      <div id="evalRes" class="muted">برای مشاهده Precision / Recall / F1 روی هر بخش کلیک کنید. در ارزیابی Holdout جزئیات خطا مخفی می‌ماند.</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <div class="toolbar" style="margin-bottom:0">
+        <button onclick="calcKappa()">توافق برچسب‌زن‌ها (Cohen's κ)</button>
+        <button onclick="checkAuditChain()">راستی‌آزمایی زنجیره ممیزی SHA-256</button>
         <span id="kappaOut" class="muted"></span>
       </div>
     </div>
     <div class="box">
-      <div class="toolbar">
-        <h3 style="margin:0">میزکار برچسب‌گذاری کور (Blind Gold Labeling)</h3>
-        <span class="sp"></span>
-        <label class="muted"><input type="checkbox" id="goldBlind" checked onchange="renderGoldDocs()"> حالت کور</label>
+      <div class="box-head">
+        <h3>میزکار برچسب‌گذاری کور (Blind Gold)</h3>
+        <label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="goldBlind" checked onchange="renderGoldDocs()"> حالت کور</label>
       </div>
-      <div class="tbl" id="goldTbl" style="max-height:260px"></div>
+      <div class="tbl" id="goldTbl" style="max-height:260px;flex:1"></div>
     </div>
   </div>
   <div class="box">
-    <div class="toolbar">
-      <h3 style="margin:0">آمار پیشرو بودن سیگنال‌ها (Lead-Time، Lift و کنترل تصادفی ۲۰‌تایی + Benjamini-Hochberg FDR)</h3>
-      <span class="sp"></span>
-      <input id="ltHorizon" type="number" value="60" style="width:75px" title="افق به روز">
-      <input id="ltMinN" type="number" value="30" style="width:75px" title="حداقل n">
-      <button class="btn-p" onclick="runLeadTime()">⟳ محاسبه دوباره</button>
+    <div class="box-head">
+      <h3>آمار پیشرو بودن سیگنال‌ها (Lead-Time، Lift و کنترل تصادفی ۲۰‌تایی)</h3>
+      <div class="toolbar" style="margin-bottom:0">
+        <input id="ltHorizon" type="number" value="60" style="width:75px" title="افق به روز">
+        <input id="ltMinN" type="number" value="30" style="width:75px" title="حداقل n">
+        <button class="btn-p" onclick="runLeadTime()">محاسبه دوباره</button>
+      </div>
     </div>
     <div class="tbl" id="ltTbl"></div>
   </div>
 </section>
 
-<!-- CODAL, TSETMC & MCP INTEGRATION -->
-<section class="page" id="p-codal">
-  <div id="cmcpBanner" class="note">در حال بارگذاری سرویس یکپارچه کدال و بازار سرمایه (<span class="mono">Alilnvest-Codal</span> + <span class="mono">iran-bourse-mcp</span> + <span class="mono">TSETMC Live</span>)...</div>
-  <div class="box">
-    <div class="toolbar">
-      <h3 style="margin:0">پیکربندی و همگام‌سازی لحظه‌ای بازار سرمایه</h3>
-      <span class="sp"></span>
-      <button class="btn-o" id="cmcpSyncBtn" onclick="syncCodalMcpNow()">⚡ همگام‌سازی زنده و تبدیل به سیگنال بار</button>
-      <button onclick="testRemoteMcp()">🔌 تست سرور MCP</button>
-      <button class="btn-p" onclick="saveCodalMcpSettings()">💾 ذخیره پیکربندی</button>
-    </div>
-    <div class="form">
-      <label>حالت اجرا (Mode)</label>
-      <select id="cmcp_mode">
-        <option value="hybrid_live">ترکیبی زنده (TSETMC زنده + شبیه‌سازی/MCP کدال)</option>
-        <option value="remote_mcp">فقط سرور راه دور iran-bourse-mcp</option>
-        <option value="simulation">شبیه‌سازی کامل آفلاین (Alilnvest + MCP)</option>
-      </select>
-      <label>آدرس سرور iran-bourse-mcp (اختیاری)</label>
-      <input id="cmcp_url" class="mono" placeholder="https://mcp.yourdomain.ir/mcp">
-      <div class="hint">در صورت استقرار iran-bourse-mcp روی سرور داخل ایران، آدرس HTTPS آن را وارد کنید (دسترسی به شبکه داخلی مسدود است).</div>
-      <label>توکن Bearer سرور MCP (اختیاری)</label>
-      <input id="cmcp_tok" type="password" class="mono" placeholder="در پاسخ API به صورت *** مخفی می‌ماند">
-      <label>دریافت زنده قیمت از TSETMC</label><input type="checkbox" id="cmcp_tsetmc">
-      <label>همگام‌سازی خودکار پس‌زمینه</label>
-      <div class="toolbar" style="margin:0"><input type="checkbox" id="cmcp_auto"> هر <input id="cmcp_int" type="number" min="30" max="3600" style="width:85px"> ثانیه</div>
-      <label>نمادهای صادراتی رصدشده</label>
-      <input id="cmcp_syms" placeholder="فولاد، فملی، نوری، زاگرس، شپدیس، شگویا، مارون، کچاد">
-    </div>
-  </div>
-
-  <div class="grid2">
-    <div class="box">
-      <div class="toolbar">
-        <h3 style="margin:0">تابلوی زنده نمادهای بارآور (TSETMC / Market Watch)</h3>
-        <span class="sp"></span>
-        <span class="muted" id="cmcpSyncTime"></span>
-      </div>
-      <div class="tbl" id="cmcpQuotesTbl" style="max-height:340px"></div>
-    </div>
-    <div class="box">
-      <h3>اجرای مستقیم ابزارهای <span class="mono">iran-bourse-mcp</span> و <span class="mono">Alilnvest-Codal</span></h3>
-      <div class="toolbar">
-        <select id="cmcpToolName" onchange="toggleStmtType()">
-          <option value="monthly_activity">monthly_activity (فعالیت ماهانه و صادرات)</option>
-          <option value="alinvest_financial_statement">alinvest_financial_statement (صورت مالی Alilnvest)</option>
-          <option value="codal_filings">codal_filings (جستجوی اطلاعیه‌های کدال)</option>
-          <option value="codal_letter">codal_letter (متن و جدول اطلاعیه)</option>
-          <option value="codal_company">codal_company (مشخصات ناشر و کریدور)</option>
-          <option value="tsetmc_search">tsetmc_search (جستجوی زنده TSETMC)</option>
-          <option value="tsetmc_symbol">tsetmc_symbol (قیمت زنده نماد)</option>
-          <option value="market_watch">market_watch (رصد کل سبد)</option>
-        </select>
-        <input id="cmcpToolSym" value="فولاد" placeholder="نماد یا کد..." style="width:120px">
-        <select id="cmcpStmtType" style="display:none">
-          <option value="income_statement">صورت سود و زیان</option>
-          <option value="balance_sheet">ترازنامه</option>
-          <option value="cash_flow">جریان وجوه نقد</option>
-        </select>
-        <button class="btn-p" id="cmcpRunToolBtn" onclick="runCodalMcpTool()">▶ اجرای ابزار</button>
-      </div>
-      <div id="cmcpToolOut" class="ai-res" style="max-height:280px;overflow:auto"><span class="muted">یک ابزار و نماد را انتخاب کرده و دکمه اجرا را بزنید.</span></div>
-    </div>
-  </div>
-
-  <div class="grid2">
-    <div class="box">
-      <h3>گزارش فعالیت ماهانه و صادرات شرکت‌ها (<span class="mono">monthly_activity</span>)</h3>
-      <div class="tbl" id="cmcpMonthlyTbl" style="max-height:300px"></div>
-    </div>
-    <div class="box">
-      <h3>آخرین اطلاعیه‌های کدال کشف‌بار</h3>
-      <div class="tbl" id="cmcpFilingsTbl" style="max-height:300px"></div>
-    </div>
-  </div>
-
-  <div class="box">
-    <h3>صورت‌های مالی استخراج‌شده (<span class="mono">Alilnvest-Codal</span> DataFrame Engine)</h3>
-    <div id="cmcpStmtsBox"></div>
-  </div>
-
-  <div class="grid2">
-    <div class="box">
-      <div class="toolbar">
-        <h3 style="margin:0">اسکریپت آماده Worker ایران (<span class="mono">Alilnvest-Codal</span>)</h3>
-        <span class="sp"></span>
-        <button onclick="downloadWorkerScript()">⬇ دانلود codal_collector.py</button>
-        <button class="btn-o" onclick="simulateWorkerPush()">🧪 تست دریافت Push از Worker</button>
-      </div>
-      <p class="muted" style="margin-top:0">این اسکریپت روی سرور داخل ایران اجرا می‌شود و اطلاعیه‌های کدال را با احراز هویت <span class="mono">X-Worker-Key</span> (<span class="mono">WORKER_INGEST_KEY</span>) به مسیر <span class="mono">POST /api/worker/push</span> ارسال می‌کند.</p>
-      <pre id="cmcpWorkerCode" class="log" style="height:210px;direction:ltr;text-align:left"></pre>
-    </div>
-    <div class="box">
-      <h3>رخدادهای همگام‌سازی و فراخوانی ابزارها</h3>
-      <div class="tbl" id="cmcpLogTbl" style="max-height:270px"></div>
-    </div>
-  </div>
-</section>
 </main>
 </div>
 
@@ -567,7 +840,7 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
     <label>بخش</label><input id="aSec" list="secList"><datalist id="secList"></datalist>
     <label>دسته محتوا</label><input id="aCat">
   </div>
-  <div class="toolbar" style="margin-top:14px"><span class="sp"></span><button onclick="closeModal('addModal')">انصراف</button><button class="btn-p" onclick="addChannel()">افزودن</button></div>
+  <div class="toolbar" style="margin-top:16px;margin-bottom:0"><span class="sp"></span><button onclick="closeModal('addModal')">انصراف</button><button class="btn-p" onclick="addChannel()">افزودن</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -575,7 +848,21 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 (function(){
 var TOKEN="__TOKEN__", REVIEW="__REVIEW__";
 var S={channels:[],logAfter:0,running:false,lastRun:null,ppage:1,fpage:1,settings:null,goldDocs:[]};
-var TITLES={dash:"داشبورد",opps:"فرصت‌ها و پیش‌بینی",channels:"کانال‌ها",run:"اجرای استخراج",posts:"جستجوی پست‌ها",freight:"آگهی‌های بار",sources:"منابع و ورود داده",codal:"کدال و بورس (MCP)",alerts:"هوشدار و اعلان‌ها",analytics:"ارزیابی و پیشرو بودن",export:"خروجی Excel",settings:"تنظیمات",ai:"هوش مصنوعی"};
+var TITLES={
+  dash:"داشبورد کشف بار",
+  opps:"فرصت‌ها و پیش‌بینی",
+  channels:"کانال‌های تلگرام",
+  run:"اجرای استخراج",
+  posts:"جستجوی پست‌ها",
+  freight:"آگهی‌های بار",
+  sources:"منابع و ورود داده",
+  codal:"کدال و بازار سرمایه",
+  alerts:"هوشدار و اعلان‌ها",
+  analytics:"ارزیابی و پیشرو بودن",
+  export:"خروجی Excel",
+  settings:"تنظیمات",
+  ai:"دستیار هوش مصنوعی"
+};
 function $(id){return document.getElementById(id);}
 function esc(x){return (x===null||x===undefined?"":String(x)).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function fa(n){if(n===null||n===undefined||n==="")return "—";var v=Number(n);return isNaN(v)?esc(n):v.toLocaleString("fa-IR");}
@@ -588,60 +875,451 @@ function api(path,body){
 function fail(e){toast(e.message||String(e),true);}
 window.openModal=function(id){$(id).className="modal on";};
 window.closeModal=function(id){$(id).className="modal";};
-function badge(st,fa_){var c={ok:"b-ok",partial:"b-warn",running:"b-run",new:"b-new",error:"b-bad",not_found:"b-bad",no_preview:"b-warn",needs_api:"b-warn",needs_join:"b-warn",skipped:"",cancelled:"b-warn"}[st]||"";return '<span class="badge '+c+'">'+esc(fa_||st)+'</span>';}
+function badge(st,fa_){var c={ok:"b-ok",partial:"b-warn",running:"b-run",new:"b-new",error:"b-bad",not_found:"b-bad",no_preview:"b-warn",needs_api:"b-warn",needs_join:"b-warn",skipped:"",cancelled:"b-warn"}[st]||"";return '<span class="st-tag '+c+'">'+esc(fa_||st)+'</span>';}
+var MODE_FA={road:"جاده‌ای",rail:"ریلی",sea:"دریایی",air:"هوایی"};
 
-/* navigation */
-function show(p){
+/* Navigation */
+window.show=function(p){
   document.querySelectorAll("#nav a[data-p]").forEach(function(a){a.className=a.getAttribute("data-p")===p?"on":"";});
   document.querySelectorAll("section.page").forEach(function(s){s.className="page"+(s.id==="p-"+p?" on":"");});
   $("ptitle").textContent=TITLES[p]||"";
-  if(p==="dash")loadOverview(); if(p==="opps"){loadOpps();loadForecasts();} if(p==="channels")loadChannels(); if(p==="run")loadRunDetail();
-  if(p==="posts"){fillChannelSelect();loadPosts(1);} if(p==="freight")loadFreight(1);
-  if(p==="sources")loadSources(); if(p==="codal")loadCodalMcp(); if(p==="alerts")loadAlerts(); if(p==="analytics")loadAnalytics();
-  if(p==="export")loadExports(); if(p==="settings")loadSettings(); if(p==="ai")loadAiModels();
-}
-document.querySelectorAll("#nav a[data-p]").forEach(function(a){a.addEventListener("click",function(){show(a.getAttribute("data-p"));});});
+  if(p==="dash")loadOverview();
+  if(p==="opps"){loadOpps();loadForecasts();}
+  if(p==="channels")loadChannels();
+  if(p==="run")loadRunDetail();
+  if(p==="posts"){fillChannelSelect();loadPosts(1);}
+  if(p==="freight")loadFreight(1);
+  if(p==="sources")loadSources();
+  if(p==="codal")loadCodalMcp();
+  if(p==="alerts")loadAlerts();
+  if(p==="analytics")loadAnalytics();
+  if(p==="export")loadExports();
+  if(p==="settings")loadSettings();
+  if(p==="ai")loadAiModels();
+};
+document.querySelectorAll("#nav a[data-p]").forEach(function(a){a.addEventListener("click",function(){window.show(a.getAttribute("data-p"));});});
 if(REVIEW){$("reviewLink").href=REVIEW;}else{$("reviewLink").style.display="none";}
 
-/* dashboard */
-function loadOverview(){api("/api/overview").then(function(o){
-  var k=[["کانال در فهرست",o.channels.total],["کانال فعال",o.channels.enabled],["کانال دارای پست",o.channels.with_posts],
-         ["کل پست‌های ذخیره‌شده",o.posts.total],["پست‌های ۲۴ ساعت اخیر",o.posts.last24],["آگهی بار (کل)",o.posts.freight,1],
-         ["آگهی بار ۲۴ ساعت",o.posts.freight24,1],["در انتظار بررسی انسانی",o.review_open,1]];
-  $("kpis").innerHTML=k.map(function(x){return '<div class="card kpi'+(x[2]?" o":"")+'"><div class="v">'+fa(x[1])+'</div><div class="l">'+esc(x[0])+'</div></div>';}).join("")+
-    '<div class="card kpi"><div class="v" style="font-size:15px">'+esc(o.last_update||"—")+'</div><div class="l">آخرین به‌روزرسانی موفق</div></div>';
-  chart(o.daily);
-  $("top7").innerHTML=o.top7.length?'<table><tr><th>کانال</th><th>پست</th><th>آگهی بار</th></tr>'+o.top7.map(function(r){return '<tr><td>'+esc(r.title)+' <span class="muted mono">@'+esc(r.username||"")+'</span></td><td>'+fa(r.n)+'</td><td>'+fa(r.f)+'</td></tr>';}).join("")+'</table>':'<div class="empty">هنوز پستی نیست. از «اجرای استخراج» شروع کنید.</div>';
-  $("runs").innerHTML=runsTable(o.runs);
-}).catch(fail);}
-function runsTable(rs){if(!rs.length)return '<div class="empty">هنوز اجرایی ثبت نشده است.</div>';
-  return '<table><tr><th>#</th><th>نوع</th><th>روش</th><th>شروع</th><th>پایان</th><th>کانال</th><th>موفق</th><th>ناموفق</th><th>پست تازه</th><th>ویرایش</th><th>Excel</th><th></th></tr>'+
-  rs.map(function(r){return '<tr><td>'+r.run_id+'</td><td>'+esc(r.mode_fa)+(r.trigger==="auto"?' <span class="badge">خودکار</span>':'')+'</td><td>'+esc(r.method)+'</td><td>'+esc(r.started_fa)+'</td><td>'+esc(r.finished_fa||"در حال اجرا")+'</td><td>'+fa(r.n_channels)+'</td><td>'+fa(r.n_ok)+'</td><td>'+fa(r.n_errors)+'</td><td><b>'+fa(r.n_new)+'</b></td><td>'+fa(r.n_updated)+'</td><td>'+(r.export_file?'<a href="/download?t='+TOKEN+'&f='+encodeURIComponent(r.export_file)+'">دانلود</a>':'—')+'</td><td><button class="btn-s" onclick="showRun('+r.run_id+')">جزئیات</button></td></tr>';}).join("")+'</table>';}
-function chart(d){
-  if(!d.length){$("chart").innerHTML='<div class="empty">داده‌ای برای نمودار نیست.</div>';return;}
-  var W=Math.max(600,d.length*26),H=200,max=Math.max.apply(null,d.map(function(x){return x.n;}))||1,bw=(W-40)/d.length;
-  var s='<svg class="chart" viewBox="0 0 '+W+' '+(H+30)+'" preserveAspectRatio="none">';
-  d.forEach(function(x,i){var h=x.n/max*H,hf=(x.f||0)/max*H,xx=W-20-(i+1)*bw;
-    s+='<rect x="'+(xx+2)+'" y="'+(H-h)+'" width="'+(bw-4)+'" height="'+h+'" fill="#2A4C7A"><title>'+esc(x.j)+': '+x.n+' پست، '+(x.f||0)+' آگهی بار</title></rect>';
-    s+='<rect x="'+(xx+2)+'" y="'+(H-hf)+'" width="'+(bw-4)+'" height="'+hf+'" fill="#E07A1F"></rect>';
-    if(i%Math.ceil(d.length/15)===0)s+='<text x="'+(xx+bw/2)+'" y="'+(H+18)+'" font-size="10" text-anchor="middle" fill="#5B6B7B">'+esc(x.j)+'</text>';});
-  $("chart").innerHTML=s+'</svg>';}
+/* =====================================================================
+ * MAIN DASHBOARD: CARGO DISCOVERY COMMAND CENTER
+ * Focused exclusively on current cargo, probable cargo, & multi-source extractions
+ * ===================================================================== */
+var CARGO={overview:null,opps:null,forecasts:null,posts:null,sources:null,vizMode:"corridors",boardTab:"current",corridorFilter:"",expandedOpp:null};
 
-/* channels */
-function loadChannels(){return api("/api/channels").then(function(r){S.channels=r.items;
-  var secs={},sts={};r.items.forEach(function(c){if(c.section)secs[c.section]=1;sts[c.status]=c.status_fa;});
-  var keep=$("chsec").value;$("chsec").innerHTML='<option value="">همه بخش‌ها</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>';}).join("");$("chsec").value=keep;
-  var ks=$("chst").value;$("chst").innerHTML='<option value="">همه وضعیت‌ها</option>'+Object.keys(sts).map(function(s){return '<option value="'+esc(s)+'">'+esc(sts[s])+'</option>';}).join("");$("chst").value=ks;
-  $("xsec").innerHTML='<option value="">همه کانال‌ها</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>';}).join("");
-  $("secList").innerHTML=Object.keys(secs).map(function(s){return '<option value="'+esc(s)+'">';}).join("");
-  renderChannels();}).catch(fail);}
-function filtered(){var q=$("chq").value.trim().toLowerCase(),sec=$("chsec").value,st=$("chst").value,kd=$("chkind").value,en=$("chen").checked;
-  return S.channels.filter(function(c){if(sec&&c.section!==sec)return false;if(st&&c.status!==st)return false;if(kd&&c.kind!==kd)return false;if(en&&!c.enabled)return false;
-    if(q){var h=[c.name,c.title,c.username,c.category,c.language,c.link].join(" ").toLowerCase();if(h.indexOf(q)<0)return false;}return true;});}
-window.renderChannels=function(){var rows=filtered();$("chcount").textContent=fa(rows.length)+" از "+fa(S.channels.length)+" کانال";
-  $("chbody").innerHTML=rows.map(function(c){var u=c.username?'<a class="mono" href="'+esc(c.link)+'" target="_blank" rel="noopener">@'+esc(c.username)+'</a>':'<span class="mono">'+esc(c.link)+'</span>';
-    return '<tr style="'+(c.enabled?'':'opacity:.5')+'"><td><input type="checkbox" class="chk" value="'+c.ch_id+'"></td><td>'+fa(c.row_no)+'</td><td><b>'+esc(c.name||c.title||"")+'</b>'+(c.title&&c.title!==c.name?'<div class="muted">'+esc(c.title)+'</div>':'')+'<div class="muted">'+esc(c.category||"")+'</div></td><td>'+u+'</td><td class="muted">'+esc(c.section||"")+'</td><td>'+esc(c.declared_type||"")+(c.kind!=="public"?' <span class="badge">'+esc(c.kind_fa)+'</span>':'')+'</td><td>'+fa(c.subscribers)+'</td><td><b>'+fa(c.n_posts)+'</b>'+(c.backfill_done?' <span class="badge b-ok" title="تاریخچه کامل استخراج شده">کامل</span>':'')+'</td><td>'+fa(c.n_freight)+'</td><td class="muted">'+esc(c.last_post_fa||"—")+'</td><td>'+badge(c.status,c.status_fa)+(c.last_error?'<div class="muted" style="max-width:260px">'+esc(c.last_error)+'</div>':'')+'</td><td class="muted">'+esc(c.last_update_fa||"—")+(c.last_new?'<div><span class="badge b-fr">'+fa(c.last_new)+' تازه</span></div>':'')+'</td><td><button class="btn-s" title="به‌روزرسانی" onclick="jobOne('+c.ch_id+',\'update\')">⟳</button> <button class="btn-s" title="استخراج کامل" onclick="jobOne('+c.ch_id+',\'full\')">⬇</button> <button class="btn-s" title="پست‌ها" onclick="viewPosts('+c.ch_id+')">🔎</button></td></tr>';}).join("")||'<tr><td colspan="13" class="empty">کانالی با این فیلتر نیست.</td></tr>';
-  $("chall").checked=false;};
+window.loadOverview=function(){
+  return Promise.all([
+    api("/api/overview"),
+    api("/api/opportunities?status=open"),
+    api("/api/forecasts"),
+    api("/api/posts?freight=1&size=80"),
+    api("/api/sources")
+  ]).then(function(res){
+    CARGO.overview=res[0];
+    CARGO.opps=res[1];
+    CARGO.forecasts=res[2];
+    CARGO.posts=res[3];
+    CARGO.sources=res[4];
+    renderCargoCommandCenter();
+  }).catch(fail);
+};
+
+window.setDashVizMode=function(mode,btn){
+  CARGO.vizMode=mode;
+  document.querySelectorAll("#dashCorridorSeg button").forEach(function(b){b.className=b===btn?"on":"";});
+  renderCargoViz();
+};
+window.setDashBoardTab=function(tab,btn){
+  CARGO.boardTab=tab;
+  document.querySelectorAll("#dashBoardSeg button").forEach(function(b){b.className=b===btn?"on":"";});
+  renderCargoBoard();
+};
+window.filterByCorridor=function(c){
+  CARGO.corridorFilter=CARGO.corridorFilter===c?"":c;
+  renderCargoCommandCenter();
+};
+window.toggleOppProv=function(id){
+  CARGO.expandedOpp=CARGO.expandedOpp===id?null:id;
+  renderCargoBoard();
+};
+window.dashLabelOpp=function(id,lab){
+  var rv=(function(){try{return localStorage.getItem("freight_reviewer")||"";}catch(e){return "";}})()||"اپراتور";
+  api("/api/opportunities/label",{opp_id:id,label:lab,reviewer:rv}).then(function(){
+    toast("برچسب «"+lab+"» ثبت و امتیازدهی به‌روز شد");
+    loadOverview();
+  }).catch(fail);
+};
+
+function oppField(m,k){
+  var v=m&&m[k]&&m[k].value;
+  if(Array.isArray(v))return v.map(function(i){return i&&i.value;}).filter(Boolean).join("، ");
+  return v&&typeof v==="object"?v.value:null;
+}
+
+window.renderCargoCommandCenter=function(){
+  var ov=CARGO.overview, op=CARGO.opps, fc=CARGO.forecasts, ps=CARGO.posts, sr=CARGO.sources;
+  if(!ov||!op||!fc||!ps||!sr)return;
+
+  var items=op.items||[];
+  var directN=items.filter(function(o){return o.route==="direct";}).length;
+  var iranN=items.filter(function(o){return o.iran_related;}).length;
+  var fList=fc.forecasts||[];
+  var highProb=fList.filter(function(f){return f.propensity_30d>=0.45;}).length;
+  var evCount=(fc.events||[]).length;
+  var totalPosts=(ov.posts&&ov.posts.total)||0;
+  var totalFreight=(ov.posts&&ov.posts.freight)||0;
+  var freight24=(ov.posts&&ov.posts.freight24)||0;
+  var yieldPct=totalPosts?Math.round((totalFreight/totalPosts)*100):0;
+  var activeSources=(sr.items||[]).filter(function(s){return s.x_changed>0||s.n_visits>0;}).length||(sr.items||[]).length;
+
+  $("kpis").innerHTML=
+    '<div class="card kpi"><div class="k-lbl">بارهای فعلی آماده اقدام (مستقیم)</div><div class="v tnum">'+fa(directN)+'</div><div class="k-sub">از '+fa(items.length)+' فرصت باز · '+fa(iranN)+' مرتبط با ایران</div></div>'+
+    '<div class="card kpi accent"><div class="k-lbl">در انتظار بررسی و تماس رسمی</div><div class="v tnum">'+fa(ov.review_open)+'</div><div class="k-sub"><a href="'+(REVIEW||"/review")+'">ورود به صف بررسی انسانی</a></div></div>'+
+    '<div class="card kpi"><div class="k-lbl">بارهای محتمل و پیش‌بینی (۳۰ روزه)</div><div class="v tnum">'+fa(highProb)+'</div><div class="k-sub">'+fa(fList.length)+' شرکت در رصد · '+fa(evCount)+' سیگنال فعال</div></div>'+
+    '<div class="card kpi"><div class="k-lbl">آگهی‌های بار استخراج‌شده از منابع</div><div class="v tnum">'+fa(totalFreight)+'</div><div class="k-sub">'+fa(freight24)+' در ۲۴ساعت · '+fa(yieldPct)+'٪ بازده از '+fa(activeSources)+' منبع</div></div>';
+
+  $("dashCorridorFilterInfo").innerHTML=CARGO.corridorFilter
+    ?'فیلتر کریدور: <b>'+esc(CARGO.corridorFilter)+'</b> <button class="btn-s" onclick="filterByCorridor(\'\')">حذف فیلتر</button>'
+    :"";
+
+  renderCargoViz();
+  renderForecastRadar();
+  renderCargoBoard();
+};
+
+function renderCargoViz(){
+  var op=CARGO.opps, ps=CARGO.posts, fc=CARGO.forecasts, sr=CARGO.sources, ov=CARGO.overview;
+  var chartEl=$("dashCorridorChart"), legEl=$("dashCorridorLegend"), metaEl=$("dashCorridorMeta");
+  if(CARGO.vizMode==="corridors"){
+    metaEl.textContent="تجمیع کریدورهای مبدأ ← مقصد از فرصت‌های فعلی، آگهی‌های تلگرام و سیگنال‌های پیش‌بین · برای فیلتر کردن روی هر نوار کلیک کنید";
+    var map={};
+    function addCor(o,d,kind,tons){
+      var orig=String(o||"نامشخص").trim(), dest=String(d||"نامشخص").trim();
+      if(orig==="نامشخص"&&dest==="نامشخص")return;
+      var key=orig+" ← "+dest;
+      if(!map[key])map[key]={key:key,current:0,probable:0,tons:0};
+      if(kind==="probable")map[key].probable++;
+      else map[key].current++;
+      if(tons&&!isNaN(Number(tons)))map[key].tons+=Number(tons);
+    }
+    (op.items||[]).forEach(function(o){
+      var m=o.fields_merged||{};
+      addCor(oppField(m,"origin"),oppField(m,"destination"),"current",oppField(m,"quantity_t"));
+    });
+    (ps.items||[]).forEach(function(p){
+      var f=p.fields||{};
+      if(f.origin||f.destination)addCor(f.origin,f.destination,"current",f.quantity_t);
+    });
+    (fc.events||[]).forEach(function(e){
+      var md=e.metadata||{};
+      if(md.origin_hint||md.dest_hint)addCor(md.origin_hint,md.dest_hint,"probable",md.export_sales_t||md.tonnage);
+    });
+    var list=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return (b.current+b.probable)-(a.current+a.probable);}).slice(0,8);
+    if(!list.length){
+      chartEl.innerHTML='<div class="empty">هنوز کریدور باری استخراج نشده است. از بخش منابع یا اجرای استخراج داده وارد کنید.</div>';
+      legEl.innerHTML="";
+      return;
+    }
+    var maxTot=Math.max.apply(null,list.map(function(x){return x.current+x.probable;}))||1;
+    var W=740,H=Math.max(210,list.length*32+24),padL=46,padR=170,padT=10,rowH=30;
+    var bwAvail=W-padL-padR;
+    var svg='<svg class="chart" style="height:'+H+'px" viewBox="0 0 '+W+' '+H+'">';
+    list.forEach(function(c,i){
+      var y=padT+i*rowH;
+      var wCur=(c.current/maxTot)*bwAvail, wProb=(c.probable/maxTot)*bwAvail;
+      var active=CARGO.corridorFilter===c.key;
+      svg+='<g class="corridor-bar-click" onclick="filterByCorridor(\''+esc(c.key).replace(/'/g,"\\'")+'\')">';
+      if(active)svg+='<rect x="2" y="'+y+'" width="'+(W-4)+'" height="24" rx="4" fill="#EFF3F8"/>';
+      svg+='<text x="'+(W-10)+'" y="'+(y+16)+'" font-size="11.5" font-weight="'+(active?"700":"500")+'" text-anchor="start" fill="#0F2942">'+esc(c.key.length>26?c.key.slice(0,25)+"…":c.key)+'</text>';
+      svg+='<rect x="'+padL+'" y="'+(y+4)+'" width="'+bwAvail+'" height="16" rx="3" fill="#F1F5F9"/>';
+      if(wCur>0)svg+='<rect x="'+padL+'" y="'+(y+4)+'" width="'+Math.max(3,wCur)+'" height="16" rx="3" fill="#0F2942"><title>'+esc(c.key)+' · بار فعلی: '+fa(c.current)+'</title></rect>';
+      if(wProb>0)svg+='<rect x="'+(padL+Math.max(0,wCur))+'" y="'+(y+4)+'" width="'+Math.max(3,wProb)+'" height="16" rx="3" fill="#D97706"><title>'+esc(c.key)+' · سیگنال محتمل: '+fa(c.probable)+'</title></rect>';
+      svg+='<text x="'+(padL-6)+'" y="'+(y+16)+'" font-size="11" text-anchor="end" fill="#334155">'+fa(c.current+c.probable)+'</text>';
+      svg+='</g>';
+    });
+    chartEl.innerHTML=svg+'</svg>';
+    legEl.innerHTML='<span><span class="fin-sw" style="background:#0F2942"></span>بار فعلی و آگهی استخراج‌شده</span><span><span class="fin-sw" style="background:#D97706"></span>سیگنال بار محتمل (پیش‌بینی)</span><span class="sp"></span><span>روی نام یا نوار کریدور کلیک کنید</span>';
+    return;
+  }
+
+  /* Sources & 30-day cargo discovery trend */
+  metaEl.textContent="سهم منابع چندگانه در کشف بار به همراه روند روزانه استخراج آگهی بار (۳۰ روز اخیر)";
+  var srcCounts={};
+  (op.items||[]).forEach(function(o){
+    (o.evidence_preview||[]).forEach(function(e){
+      var k=e.source_id||"unknown";
+      srcCounts[k]=(srcCounts[k]||0)+1;
+    });
+  });
+  (fc.events||[]).forEach(function(e){
+    var k=e.source_id||"propensity";
+    srcCounts[k]=(srcCounts[k]||0)+1;
+  });
+  if(ps.total)srcCounts["tg_posts_freight"]=(srcCounts["tg_posts_freight"]||0)+ps.total;
+
+  var srcLabels={tg_channels:"کانال‌های تلگرام (شواهد)",tg_posts_freight:"آگهی بار تلگرام",codal:"کدال و گزارش ماهانه",ime:"بورس کالا (IME)",company_tenders:"مناقصات / ستاد",news:"اخبار رسمی"};
+  var sRows=Object.keys(srcCounts).map(function(k){return {k:k,label:srcLabels[k]||k,n:srcCounts[k]};}).sort(function(a,b){return b.n-a.n;}).slice(0,6);
+  var d=(ov.daily||[]).slice(-20);
+  var W2=740,H2=220,splitX=380;
+  var svg2='<svg class="chart" style="height:225px" viewBox="0 0 '+W2+' '+H2+'">';
+  // Left half: Daily cargo ads bar chart
+  if(d.length){
+    var maxD=Math.max.apply(null,d.map(function(x){return Math.max(1,x.f||0,Math.round((x.n||0)*0.4));}))||1;
+    var bw=(splitX-44)/d.length;
+    svg2+='<text x="'+(splitX/2)+'" y="14" font-size="11" font-weight="600" text-anchor="middle" fill="#0F2942">آگهی بار کشف‌شده روزانه</text>';
+    d.forEach(function(x,i){
+      var hf=Math.max(2,((x.f||0)/maxD)*150), xx=splitX-16-(i+1)*bw;
+      svg2+='<rect x="'+(xx+1.5)+'" y="'+(184-hf)+'" width="'+Math.max(3,bw-3)+'" height="'+hf+'" rx="2" fill="#D97706"><title>'+esc(x.j)+': '+fa(x.f)+' آگهی بار از '+fa(x.n)+' پست</title></rect>';
+      if(i%Math.max(1,Math.ceil(d.length/6))===0)svg2+='<text x="'+(xx+bw/2)+'" y="204" font-size="9.5" text-anchor="middle" fill="#64748B">'+esc(x.j)+'</text>';
+    });
+  }else{
+    svg2+='<text x="190" y="110" font-size="12" text-anchor="middle" fill="#64748B">روند روزانه پس از اولین استخراج ثبت می‌شود</text>';
+  }
+  // Divider
+  svg2+='<line x1="'+(splitX+12)+'" y1="16" x2="'+(splitX+12)+'" y2="204" stroke="#DFE6EE"/>';
+  // Right half: Source share horizontal bars
+  var maxS=Math.max.apply(null,sRows.map(function(x){return x.n;}))||1;
+  svg2+='<text x="'+(splitX+190)+'" y="14" font-size="11" font-weight="600" text-anchor="middle" fill="#0F2942">سهم منابع کشف بار</text>';
+  sRows.forEach(function(srItem,idx){
+    var y=32+idx*28, barW=(srItem.n/maxS)*150;
+    svg2+='<text x="'+(W2-8)+'" y="'+(y+13)+'" font-size="11" text-anchor="start" fill="#334155">'+esc(srItem.label)+'</text>';
+    svg2+='<rect x="'+(splitX+42)+'" y="'+(y+2)+'" width="150" height="14" rx="3" fill="#EFF3F8"/>';
+    svg2+='<rect x="'+(splitX+42)+'" y="'+(y+2)+'" width="'+Math.max(4,barW)+'" height="14" rx="3" fill="#0F2942"/>';
+    svg2+='<text x="'+(splitX+36)+'" y="'+(y+13)+'" font-size="10.5" text-anchor="end" fill="#0F2942">'+fa(srItem.n)+'</text>';
+  });
+  chartEl.innerHTML=svg2+'</svg>';
+  legEl.innerHTML='<span><span class="fin-sw" style="background:#D97706"></span>آگهی‌های بار روزانه</span><span><span class="fin-sw" style="background:#0F2942"></span>شواهد و سیگنال‌های استخراج‌شده به تفکیک منبع</span>';
+}
+
+function renderForecastRadar(){
+  var fList=(CARGO.forecasts&&CARGO.forecasts.forecasts)||[];
+  var q=($("dashCargoQ").value||"").trim().toLowerCase();
+  var filtered=fList.filter(function(f){
+    if(!q)return true;
+    var sigTxt=(f.signals||[]).map(function(s){return s.title;}).join(" ");
+    return (f.company+" "+(f.symbol||"")+" "+sigTxt).toLowerCase().indexOf(q)>=0;
+  }).slice(0,5);
+  if(!filtered.length){
+    $("dashForecastRadar").innerHTML='<div class="empty">سیگنال بار محتملی با این فیلتر یافت نشد.</div>';
+    return;
+  }
+  $("dashForecastRadar").innerHTML=filtered.map(function(f){
+    var p30=Math.round((f.propensity_30d||0)*100);
+    var p90=Math.round((f.propensity_90d||0)*100);
+    var topSig=(f.signals&&f.signals[0])?f.signals[0]:null;
+    return '<div class="radar-item">'+
+      '<div class="radar-top"><div><b>'+esc(f.company)+'</b>'+(f.symbol?' <span class="muted">· '+esc(f.symbol)+'</span>':'')+'</div>'+
+      '<div class="tnum" style="font-size:12.5px"><b>'+fa(p30)+'٪</b> <span class="muted">(۳۰ روز)</span> · '+fa(p90)+'٪ <span class="muted">(۹۰ روز)</span></div></div>'+
+      '<div class="radar-bar"><span style="width:'+Math.min(100,Math.max(4,p30))+'%"></span></div>'+
+      '<div class="muted">'+(topSig?esc(topSig.title)+' · <span class="tnum">'+esc((topSig.published_at||"").slice(0,10))+'</span>':"")+' · '+fa(f.signal_count)+' سیگنال</div>'+
+    '</div>';
+  }).join("");
+}
+
+function renderCargoBoard(){
+  var q=($("dashCargoQ").value||"").trim().toLowerCase();
+  var modeF=$("dashModeFilter").value;
+  var iranOnly=$("dashIranOnly").checked;
+  var corF=CARGO.corridorFilter;
+  var tab=CARGO.boardTab;
+
+  if(tab==="current"){
+    $("dashBoardTitle").textContent="تابلوی بارهای فعلی کشف‌شده (امتیازدهی چندمنبعی)";
+    var opps=((CARGO.opps&&CARGO.opps.items)||[]).filter(function(o){
+      if(iranOnly&&!o.iran_related)return false;
+      var m=o.fields_merged||{};
+      var md=oppField(m,"mode")||"";
+      if(modeF&&md!==modeF)return false;
+      var orig=oppField(m,"origin")||"نامشخص", dest=oppField(m,"destination")||"نامشخص";
+      var corKey=orig+" ← "+dest;
+      if(corF&&corKey!==corF)return false;
+      if(q){
+        var hay=[o.opp_id,orig,dest,oppField(m,"commodity"),oppField(m,"issuer_name"),oppField(m,"phones"),o.explanation].join(" ").toLowerCase();
+        if(hay.indexOf(q)<0)return false;
+      }
+      return true;
+    });
+    $("dashBoardMeta").textContent=fa(opps.length)+" فرصت بار فعال";
+    if(!opps.length){
+      $("dashBoardTbl").innerHTML='<div class="empty">بار فعلی با این فیلتر یافت نشد. فیلترها را باز کنید یا از بخش منابع داده جدید وارد کنید.</div>';
+      return;
+    }
+    $("dashBoardTbl").innerHTML='<table><thead><tr>'+
+      '<th>امتیاز</th><th>مسیر بار (مبدأ ← مقصد)</th><th>کالا و مقدار</th><th>روش</th><th>صاحب بار / تماس</th><th>شواهد منابع</th><th>وضعیت</th><th>عملیات</th>'+
+      '</tr></thead><tbody>'+opps.slice(0,60).map(function(o){
+        var m=o.fields_merged||{};
+        var orig=oppField(m,"origin")||"؟", dest=oppField(m,"destination")||"؟";
+        var comm=oppField(m,"commodity")||"—";
+        var qty=oppField(m,"quantity_t"), cont=oppField(m,"containers");
+        var amt=qty?(fa(qty)+" تن"):(cont&&typeof cont==="object"?(fa(cont.count)+" کانتینر"):"—");
+        var md=oppField(m,"mode")||"—";
+        var issuer=oppField(m,"issuer_name")||"نامشخص";
+        var phones=oppField(m,"phones")||"";
+        var evSrcs=(o.evidence_preview||[]).map(function(e){return e.source_id;}).filter(function(v,i,a){return a.indexOf(v)===i;}).join("، ");
+        var rtCls={direct:"b-ok",human_review:"b-warn",legal_review:"b-new",blocked:"b-bad"}[o.route]||"";
+        var isExp=CARGO.expandedOpp===o.opp_id;
+        var rowHtml='<tr>'+
+          '<td class="tnum"><b>'+Number(o.score).toFixed(3)+'</b><div class="muted" style="font-size:11px">رده '+esc(o.best_tier)+'</div></td>'+
+          '<td><b>'+esc(orig)+' ← '+esc(dest)+'</b><div class="muted">'+esc(o.lang_fa)+' · '+(o.iran_related?"مرتبط با ایران":"خارج از ایران")+'</div></td>'+
+          '<td>'+esc(comm)+'<div class="muted tnum">'+esc(amt)+'</div></td>'+
+          '<td>'+esc(MODE_FA[md]||md)+'</td>'+
+          '<td>'+esc(issuer)+(phones?'<div class="mono muted">'+esc(phones)+'</div>':'')+'</td>'+
+          '<td><span class="tnum"><b>'+fa(o.n_independent)+'</b> شاهد مستقل</span><div class="muted">'+esc(evSrcs||"—")+'</div></td>'+
+          '<td><span class="st-tag '+rtCls+'">'+esc(o.route_fa)+'</span>'+(o.last_feedback?'<div class="muted" style="margin-top:3px">برچسب: '+esc(o.last_feedback.label)+'</div>':'')+'</td>'+
+          '<td style="white-space:nowrap">'+
+            '<button class="btn-s btn-p" onclick="dashLabelOpp(\''+esc(o.opp_id)+'\',\'VALID_CURRENT\')">معتبر</button> '+
+            '<button class="btn-s" onclick="dashLabelOpp(\''+esc(o.opp_id)+'\',\'BROKER\')">واسطه</button> '+
+            '<button class="btn-s btn-d" onclick="dashLabelOpp(\''+esc(o.opp_id)+'\',\'FAKE\')">جعلی</button> '+
+            '<button class="btn-s" onclick="toggleOppProv(\''+esc(o.opp_id)+'\')">'+(isExp?"بستن":"شواهد")+'</button>'+
+          '</td>'+
+        '</tr>';
+        if(isExp){
+          var evs=(o.evidence_preview||[]).map(function(e){
+            return '<div class="prov-item"><b>'+esc(e.source_id)+'</b> · رده '+esc(e.tier)+' · <span class="tnum">'+esc((e.published_at||"").slice(0,16))+'</span><div style="margin-top:3px">'+esc(e.raw_text)+'</div></div>';
+          }).join("");
+          rowHtml+='<tr class="prov-row"><td colspan="8"><div><b>دلیل امتیاز:</b> '+esc(o.explanation)+'</div>'+(evs||'<div class="muted">جزئیات شاهد ثبت نشده است.</div>')+'</td></tr>';
+        }
+        return rowHtml;
+      }).join("")+'</tbody></table>';
+    return;
+  }
+
+  if(tab==="probable"){
+    $("dashBoardTitle").textContent="سیگنال‌های بار محتمل (از تولید، صادرات، بورس کالا و مناقصات)";
+    var evs=((CARGO.forecasts&&CARGO.forecasts.events)||[]).filter(function(e){
+      if(!q)return true;
+      var md=e.metadata||{};
+      var hay=[e.company,e.symbol,e.title,e.event_type,e.source_id,md.origin_hint,md.dest_hint,md.commodity_group].join(" ").toLowerCase();
+      return hay.indexOf(q)>=0;
+    });
+    $("dashBoardMeta").textContent=fa(evs.length)+" سیگنال پیش‌بین بار";
+    if(!evs.length){
+      $("dashBoardTbl").innerHTML='<div class="empty">سیگنال بار محتملی یافت نشد.</div>';
+      return;
+    }
+    $("dashBoardTbl").innerHTML='<table><thead><tr><th>تاریخ</th><th>شرکت / نماد</th><th>نوع سیگنال بار</th><th>شرح سیگنال و مسیر احتمالی</th><th>منبع</th></tr></thead><tbody>'+
+      evs.slice(0,60).map(function(e){
+        var md=e.metadata||{};
+        var hint=(md.origin_hint||md.dest_hint)?('مسیر احتمالی: '+(md.origin_hint||"؟")+' ← '+(md.dest_hint||"؟")):"";
+        var tons=md.export_sales_t?('صادرات '+fa(md.export_sales_t)+' تن'):(md.tonnage?fa(md.tonnage)+' تن':'');
+        return '<tr>'+
+          '<td class="tnum" style="white-space:nowrap">'+esc((e.published_at||"").slice(0,10))+'</td>'+
+          '<td><b>'+esc(e.company||"—")+'</b>'+(e.symbol?'<div class="muted">'+esc(e.symbol)+'</div>':'')+'</td>'+
+          '<td><span class="st-tag b-warn">'+esc(e.event_type)+'</span></td>'+
+          '<td>'+esc(e.title)+(hint||tons?'<div class="muted">'+esc([hint,tons].filter(Boolean).join(" · "))+'</div>':'')+'</td>'+
+          '<td class="mono muted">'+esc(e.source_id||"—")+'</td>'+
+        '</tr>';
+      }).join("")+'</tbody></table>';
+    return;
+  }
+
+  if(tab==="extracted"){
+    $("dashBoardTitle").textContent="آگهی‌های بار استخراج‌شده مستقیم از کانال‌های تلگرام";
+    var posts=((CARGO.posts&&CARGO.posts.items)||[]).filter(function(p){
+      var f=p.fields||{};
+      if(modeF&&f.mode!==modeF)return false;
+      if(iranOnly&&!f.international&&!f.origin)return false;
+      var corKey=(f.origin||"نامشخص")+" ← "+(f.destination||"نامشخص");
+      if(corF&&corKey!==corF)return false;
+      if(q){
+        var hay=[p.ch_title,f.origin,f.destination,f.commodity,(f.phones||[]).join(" "),p.text].join(" ").toLowerCase();
+        if(hay.indexOf(q)<0)return false;
+      }
+      return true;
+    });
+    $("dashBoardMeta").textContent=fa(posts.length)+" آگهی بار استخراج‌شده";
+    if(!posts.length){
+      $("dashBoardTbl").innerHTML='<div class="empty">آگهی باری با این فیلتر پیدا نشد.</div>';
+      return;
+    }
+    $("dashBoardTbl").innerHTML='<table><thead><tr><th>تاریخ</th><th>کانال</th><th>مسیر</th><th>کالا و مقدار</th><th>روش</th><th>تلفن</th><th>متن و اقدام</th></tr></thead><tbody>'+
+      posts.slice(0,60).map(function(p){
+        var f=p.fields||{};
+        var amt=f.quantity_t?(fa(f.quantity_t)+" تن"):(f.containers?(fa(f.containers)+" کانتینر"):"—");
+        return '<tr>'+
+          '<td class="tnum muted" style="white-space:nowrap">'+esc(p.date_fa)+'</td>'+
+          '<td><b>'+esc(p.ch_title)+'</b><div class="muted">'+esc(p.klass_fa)+'</div></td>'+
+          '<td>'+esc(f.origin||"؟")+' ← '+esc(f.destination||"؟")+'</td>'+
+          '<td>'+esc(f.commodity||"—")+'<div class="muted tnum">'+esc(amt)+'</div></td>'+
+          '<td>'+esc(MODE_FA[f.mode]||f.mode||"—")+'</td>'+
+          '<td class="mono muted">'+esc((f.phones||[]).join("، ")||"—")+'</td>'+
+          '<td style="max-width:340px"><div>'+esc((p.text||"").slice(0,130))+'…</div><div style="margin-top:4px"><button class="btn-s" onclick="analyzePostWithAi('+p.ch_id+','+p.msg_id+')">تحلیل هوشمند</button>'+(p.url?' <a href="'+esc(p.url)+'" target="_blank" rel="noopener">لینک پست</a>':'')+'</div></td>'+
+        '</tr>';
+      }).join("")+'</tbody></table>';
+    return;
+  }
+
+  /* Multi-source provenance breakdown */
+  $("dashBoardTitle").textContent="پوشش و بازدهی منابع استخراج بار";
+  var srcs=((CARGO.sources&&CARGO.sources.items)||[]).filter(function(s){
+    if(!q)return true;
+    return (s.name+" "+s.source_id+" "+s.adapter).toLowerCase().indexOf(q)>=0;
+  });
+  $("dashBoardMeta").textContent=fa(srcs.length)+" منبع تعریف‌شده";
+  $("dashBoardTbl").innerHTML=srcs.length?'<table><thead><tr><th>منبع کشف بار</th><th>رده اعتبار</th><th>آداپتور</th><th>نرخ تغییر (λ̂)</th><th>اعتبار بتا</th><th>بازدید / استخراج</th><th>عملیات</th></tr></thead><tbody>'+
+    srcs.map(function(s){
+      return '<tr>'+
+        '<td><b>'+esc(s.name)+'</b><div class="mono muted">'+esc(s.source_id)+'</div></td>'+
+        '<td><span class="st-tag">رده '+esc(s.tier)+'</span></td>'+
+        '<td class="mono muted">'+esc(s.adapter)+'</td>'+
+        '<td class="tnum">'+Number(s.lambda_hat).toFixed(3)+'</td>'+
+        '<td class="tnum"><span class="st-tag b-ok">'+Number(s.reliability).toFixed(2)+'</span></td>'+
+        '<td class="tnum">'+fa(s.n_visits)+' / '+fa(s.x_changed)+'</td>'+
+        '<td>'+(s.url?'<button class="btn-s" onclick="fetchSourceOne(\''+esc(s.source_id)+'\')">واکشی آنلاین</button>':'<button class="btn-s" onclick="show(\'sources\')">ورود فایل / متن</button>')+'</td>'+
+      '</tr>';
+    }).join("")+'</tbody></table>':'<div class="empty">منبعی ثبت نشده است.</div>';
+}
+
+/* =====================================================================
+ * CHANNELS
+ * ===================================================================== */
+function loadChannels(){
+  return api("/api/channels").then(function(r){
+    S.channels=r.items;
+    var secs={},sts={};
+    r.items.forEach(function(c){if(c.section)secs[c.section]=1;sts[c.status]=c.status_fa;});
+    var keep=$("chsec").value;
+    $("chsec").innerHTML='<option value="">همه بخش‌ها</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>';}).join("");
+    $("chsec").value=keep;
+    var ks=$("chst").value;
+    $("chst").innerHTML='<option value="">همه وضعیت‌ها</option>'+Object.keys(sts).map(function(s){return '<option value="'+esc(s)+'">'+esc(sts[s])+'</option>';}).join("");
+    $("chst").value=ks;
+    $("xsec").innerHTML='<option value="">همه کانال‌ها</option>'+Object.keys(secs).sort().map(function(s){return '<option>'+esc(s)+'</option>';}).join("");
+    $("secList").innerHTML=Object.keys(secs).map(function(s){return '<option value="'+esc(s)+'">';}).join("");
+    renderChannels();
+  }).catch(fail);
+}
+function filtered(){
+  var q=$("chq").value.trim().toLowerCase(),sec=$("chsec").value,st=$("chst").value,kd=$("chkind").value,en=$("chen").checked;
+  return S.channels.filter(function(c){
+    if(sec&&c.section!==sec)return false;
+    if(st&&c.status!==st)return false;
+    if(kd&&c.kind!==kd)return false;
+    if(en&&!c.enabled)return false;
+    if(q){var h=[c.name,c.title,c.username,c.category,c.language,c.link].join(" ").toLowerCase();if(h.indexOf(q)<0)return false;}
+    return true;
+  });
+}
+window.renderChannels=function(){
+  var rows=filtered();
+  $("chcount").textContent=fa(rows.length)+" از "+fa(S.channels.length)+" کانال";
+  $("chbody").innerHTML=rows.map(function(c){
+    var u=c.username?'<a class="mono" href="'+esc(c.link)+'" target="_blank" rel="noopener">@'+esc(c.username)+'</a>':'<span class="mono">'+esc(c.link)+'</span>';
+    return '<tr style="'+(c.enabled?'':'opacity:.52')+'">'+
+      '<td><input type="checkbox" class="chk" value="'+c.ch_id+'"></td>'+
+      '<td class="tnum">'+fa(c.row_no)+'</td>'+
+      '<td><b>'+esc(c.name||c.title||"")+'</b>'+(c.title&&c.title!==c.name?'<div class="muted">'+esc(c.title)+'</div>':'')+'<div class="muted">'+esc(c.category||"")+'</div></td>'+
+      '<td>'+u+'</td><td class="muted">'+esc(c.section||"")+'</td>'+
+      '<td>'+esc(c.declared_type||"")+(c.kind!=="public"?' <span class="st-tag">'+esc(c.kind_fa)+'</span>':'')+'</td>'+
+      '<td class="tnum">'+fa(c.subscribers)+'</td>'+
+      '<td class="tnum"><b>'+fa(c.n_posts)+'</b>'+(c.backfill_done?' <span class="st-tag b-ok">کامل</span>':'')+'</td>'+
+      '<td class="tnum">'+fa(c.n_freight)+'</td>'+
+      '<td class="muted tnum">'+esc(c.last_post_fa||"—")+'</td>'+
+      '<td>'+badge(c.status,c.status_fa)+(c.last_error?'<div class="muted" style="max-width:240px">'+esc(c.last_error)+'</div>':'')+'</td>'+
+      '<td class="muted tnum">'+esc(c.last_update_fa||"—")+(c.last_new?'<div><span class="st-tag b-fr">'+fa(c.last_new)+' تازه</span></div>':'')+'</td>'+
+      '<td style="white-space:nowrap"><button class="btn-s" title="به‌روزرسانی" onclick="jobOne('+c.ch_id+',\'update\')">⟳</button> <button class="btn-s" title="استخراج کامل" onclick="jobOne('+c.ch_id+',\'full\')">⬇</button> <button class="btn-s" title="پست‌ها" onclick="viewPosts('+c.ch_id+')">پست‌ها</button></td></tr>';
+  }).join("")||'<tr><td colspan="13" class="empty">کانالی با این فیلتر نیست.</td></tr>';
+  $("chall").checked=false;
+};
 function selected(){return Array.prototype.map.call(document.querySelectorAll(".chk:checked"),function(x){return Number(x.value);});}
 window.toggleAll=function(cb){document.querySelectorAll(".chk").forEach(function(x){x.checked=cb.checked;});};
 function needSel(){var s=selected();if(!s.length){toast("ابتدا کانال‌ها را با تیک انتخاب کنید",true);return null;}return s;}
@@ -654,89 +1332,142 @@ window.exportSelected=function(){var s=needSel();if(s)doExport(s);};
 window.addChannel=function(){api("/api/channels/add",{link:$("aLink").value,name:$("aName").value,section:$("aSec").value,category:$("aCat").value}).then(function(){closeModal("addModal");$("aLink").value=$("aName").value="";toast("کانال اضافه شد");loadChannels();}).catch(fail);};
 window.importList=function(inp){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var b64=String(rd.result).split(",")[1]||"";
   api("/api/channels/import",{filename:f.name,b64:b64}).then(function(r){toast("ورود فهرست: "+r.added+" کانال تازه، "+r.updated+" به‌روز"+(r.invalid.length?"، "+r.invalid.length+" لینک نامعتبر":""));loadChannels();}).catch(fail);inp.value="";};rd.readAsDataURL(f);};
-window.viewPosts=function(id){show("posts");$("pch").value=String(id);loadPosts(1);};
+window.viewPosts=function(id){window.show("posts");$("pch").value=String(id);loadPosts(1);};
 
-/* jobs */
-window.startJob=function(mode,ids){var m=$("runMethod")?$("runMethod").value:"";
-  if(mode==="full"&&!ids&&!confirm("استخراج کامل همه کانال‌های فعال ممکن است چند ساعت طول بکشد (کار قابل توقف و ادامه است). شروع شود؟"))return;
-  api("/api/jobs/start",{mode:mode,ch_ids:ids||[],method:m||null}).then(function(){toast(mode==="full"?"استخراج کامل شروع شد":"به‌روزرسانی شروع شد");S.running=true;show("run");poll();}).catch(fail);};
-window.cancelJob=function(){api("/api/jobs/cancel",{}).then(function(){toast("درخواست توقف ثبت شد؛ پس از درخواست جاری متوقف می‌شود");}).catch(fail);};
-function poll(){api("/api/job?after="+S.logAfter).then(function(j){
-  var lg=$("log"),atEnd=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-30;
-  (j.log||[]).forEach(function(x){S.logAfter=x.i;var d=document.createElement("div");d.innerHTML='<span class="t">'+esc(x.t)+'</span>'+esc(x.m);lg.appendChild(d);});
-  while(lg.childNodes.length>1500)lg.removeChild(lg.firstChild);if(atEnd)lg.scrollTop=lg.scrollHeight;
-  var pct=j.channels?Math.round(100*(j.done||0)/j.channels):0;$("pbar").style.width=(j.running?Math.max(2,pct):(j.channels?100:0))+"%";
-  $("jobCards").innerHTML=[["پیشرفت",j.channels?fa(j.done)+" از "+fa(j.channels)+" کانال":"—"],["کانال جاری",j.current?"@"+j.current:(j.stage||"—")],["صفحه/دسته کانال جاری",fa(j.channel_pages)],["پست تازه",fa(j.new)],["ویرایش‌شده",fa(j.updated)],["ناموفق",fa(j.errors)]]
-    .map(function(x){return '<div class="card kpi"><div class="v" style="font-size:17px">'+esc(x[1])+'</div><div class="l">'+esc(x[0])+'</div></div>';}).join("");
-  $("cancelBtn").disabled=!j.running;
-  var p=$("jobPill");if(j.running){p.className="pill run";p.textContent=(j.mode==="full"?"استخراج کامل":"به‌روزرسانی")+" — "+fa(j.done)+"/"+fa(j.channels)+(j.stage&&j.stage!=="استخراج"?" ("+j.stage+")":"");}else{p.className="pill";p.textContent="آماده";}
-  if(S.running&&!j.running){S.running=false;toast("کار تمام شد: "+fa(j.new)+" پست تازه"+(j.export?" — فایل Excel ساخته شد":""));loadRunDetail();if($("p-channels").className.indexOf("on")>0)loadChannels();if($("p-dash").className.indexOf("on")>0)loadOverview();}
-  if(j.running)S.running=true;
-  setTimeout(poll,j.running?1500:5000);
-}).catch(function(){setTimeout(poll,6000);});}
-function loadRunDetail(id){api("/api/runs").then(function(r){if(!r.items.length){$("runDetail").innerHTML='<div class="empty">هنوز اجرایی نیست.</div>';return;}
-  var run=id?r.items.filter(function(x){return x.run_id===id;})[0]:r.items[0];if(!run)run=r.items[0];
-  $("runTitle").textContent="(اجرای #"+run.run_id+" — "+run.mode_fa+" — "+run.started_fa+")";
-  return api("/api/runs/"+run.run_id).then(function(d){$("runDetail").innerHTML='<div class="tbl"><table><tr><th>کانال</th><th>روش</th><th>وضعیت</th><th>پست تازه</th><th>ویرایش</th><th>صفحه</th><th>توضیح</th></tr>'+
-    d.items.map(function(x){return '<tr><td>'+esc(x.title)+' <span class="muted mono">'+(x.username?"@"+esc(x.username):"")+'</span></td><td>'+esc(x.method||"—")+'</td><td>'+badge(x.status,x.status_fa)+'</td><td><b>'+fa(x.n_new)+'</b></td><td>'+fa(x.n_updated)+'</td><td>'+fa(x.pages)+'</td><td class="muted">'+esc(x.error||"")+'</td></tr>';}).join("")+'</table></div>';});}).catch(fail);}
-window.showRun=function(id){show("run");loadRunDetail(id);};
+/* =====================================================================
+ * JOBS
+ * ===================================================================== */
+window.startJob=function(mode,ids){
+  var m=$("runMethod")?$("runMethod").value:"";
+  if(mode==="full"&&!ids&&!confirm("استخراج کامل همه کانال‌های فعال ممکن است زمان‌بر باشد (کار قابل توقف و ادامه است). شروع شود؟"))return;
+  api("/api/jobs/start",{mode:mode,ch_ids:ids||[],method:m||null}).then(function(){toast(mode==="full"?"استخراج کامل شروع شد":"به‌روزرسانی شروع شد");S.running=true;window.show("run");poll();}).catch(fail);
+};
+window.cancelJob=function(){api("/api/jobs/cancel",{}).then(function(){toast("درخواست توقف ثبت شد");}).catch(fail);};
+function poll(){
+  api("/api/job?after="+S.logAfter).then(function(j){
+    var lg=$("log"),atEnd=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-30;
+    (j.log||[]).forEach(function(x){S.logAfter=x.i;var d=document.createElement("div");d.innerHTML='<span class="t">'+esc(x.t)+'</span>'+esc(x.m);lg.appendChild(d);});
+    while(lg.childNodes.length>1500)lg.removeChild(lg.firstChild);if(atEnd)lg.scrollTop=lg.scrollHeight;
+    var pct=j.channels?Math.round(100*(j.done||0)/j.channels):0;$("pbar").style.width=(j.running?Math.max(2,pct):(j.channels?100:0))+"%";
+    $("jobCards").innerHTML=[["پیشرفت",j.channels?fa(j.done)+" از "+fa(j.channels)+" کانال":"—"],["کانال جاری",j.current?"@"+j.current:(j.stage||"—")],["پست تازه",fa(j.new)],["خطا / ویرایش",fa(j.errors)+" / "+fa(j.updated)]]
+      .map(function(x){return '<div class="card kpi"><div class="k-lbl">'+esc(x[0])+'</div><div class="v tnum" style="font-size:18px">'+esc(x[1])+'</div></div>';}).join("");
+    $("cancelBtn").disabled=!j.running;
+    var p=$("jobPill");
+    if(j.running){p.className="job-state run tnum";p.textContent=(j.mode==="full"?"استخراج کامل":"به‌روزرسانی")+" · "+fa(j.done)+"/"+fa(j.channels)+(j.stage&&j.stage!=="استخراج"?" ("+j.stage+")":"");}
+    else{p.className="job-state";p.textContent="آماده";}
+    if(S.running&&!j.running){S.running=false;toast("استخراج تمام شد: "+fa(j.new)+" پست تازه");loadRunDetail();if($("p-channels").className.indexOf("on")>=0)loadChannels();if($("p-dash").className.indexOf("on")>=0)loadOverview();}
+    if(j.running)S.running=true;
+    setTimeout(poll,j.running?1500:5000);
+  }).catch(function(){setTimeout(poll,6000);});
+}
+function loadRunDetail(id){
+  api("/api/runs").then(function(r){
+    if(!r.items.length){$("runDetail").innerHTML='<div class="empty">هنوز اجرایی ثبت نشده است.</div>';return;}
+    var run=id?r.items.filter(function(x){return x.run_id===id;})[0]:r.items[0];if(!run)run=r.items[0];
+    $("runTitle").textContent="— اجرای #"+run.run_id+" ("+run.mode_fa+" · "+run.started_fa+")";
+    return api("/api/runs/"+run.run_id).then(function(d){
+      $("runDetail").innerHTML='<div class="tbl"><table><tr><th>کانال</th><th>روش</th><th>وضعیت</th><th>پست تازه</th><th>ویرایش</th><th>صفحه</th><th>توضیح</th></tr>'+
+        d.items.map(function(x){return '<tr><td>'+esc(x.title)+' <span class="muted mono">'+(x.username?"@"+esc(x.username):"")+'</span></td><td>'+esc(x.method||"—")+'</td><td>'+badge(x.status,x.status_fa)+'</td><td class="tnum"><b>'+fa(x.n_new)+'</b></td><td class="tnum">'+fa(x.n_updated)+'</td><td class="tnum">'+fa(x.pages)+'</td><td class="muted">'+esc(x.error||"")+'</td></tr>';}).join("")+'</table></div>';
+    });
+  }).catch(fail);
+}
+window.showRun=function(id){window.show("run");loadRunDetail(id);};
 
-/* posts */
-function fillChannelSelect(){var go=function(){var k=$("pch").value;$("pch").innerHTML='<option value="">همه کانال‌ها</option>'+S.channels.filter(function(c){return c.n_posts>0;}).map(function(c){return '<option value="'+c.ch_id+'">'+esc((c.name||c.title||c.username)+" ("+c.n_posts+")")+'</option>';}).join("");$("pch").value=k;};
-  if(S.channels.length)go();else loadChannels().then(go);}
-function fieldsLine(f){if(!f)return "";var a=[];if(f.origin)a.push("مبدأ: "+f.origin);if(f.destination)a.push("مقصد: "+f.destination);if(f.commodity)a.push("کالا: "+f.commodity);
-  if(f.quantity_t)a.push("وزن: "+f.quantity_t+" تن");if(f.containers)a.push(f.containers+" کانتینر");if(f.mode)a.push("روش: "+({road:"جاده‌ای",rail:"ریلی",sea:"دریایی",air:"هوایی"}[f.mode]||f.mode));
-  if(f.phones&&f.phones.length)a.push("تلفن: "+f.phones.join("، "));if(f.international)a.push("بین‌المللی");return a.join(" · ");}
-window.loadPosts=function(page){S.ppage=page;var q="/api/posts?page="+page+"&size=40&q="+encodeURIComponent($("pq").value)+"&ch_id="+$("pch").value+"&from="+encodeURIComponent($("pfrom").value)+"&to="+encodeURIComponent($("pto").value)+($("pfr").checked?"&freight=1":"")+($("pnew").checked?"&new=1":"");
-  api(q).then(function(r){$("pinfo").textContent=fa(r.total)+" پست پیدا شد";
-    $("plist").innerHTML=r.items.map(function(p){var fl=fieldsLine(p.fields);return '<div class="post"><div class="h"><b>'+esc(p.ch_title)+'</b><span class="mono">@'+esc(p.username||"")+'</span><span>'+esc(p.date_fa)+'</span><span>'+esc(p.media_type||"")+'</span>'+(p.views?'<span>👁 '+fa(p.views)+'</span>':'')+(p.edited?'<span class="badge">ویرایش‌شده</span>':'')+(p.klass&&p.klass.indexOf("DEMAND")===0?'<span class="badge b-fr">'+esc(p.klass_fa)+'</span>':'')+(p.forwarded_from?'<span>↪ '+esc(p.forwarded_from)+'</span>':'')+'<span class="sp" style="flex:1"></span><button class="btn-s" onclick="analyzePostWithAi('+p.ch_id+','+p.msg_id+')">🤖 تحلیل AI</button>'+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">مشاهده در تلگرام</a>':'')+'</div><div class="tx">'+esc(p.text||"")+'</div>'+(p.media?'<div class="muted" style="margin-top:6px">📎 '+esc(p.media).replace(/\n/g,"<br>")+'</div>':'')+(fl&&p.klass&&p.klass.indexOf("DEMAND")===0?'<div class="f">'+esc(fl)+'</div>':'')+'</div>';}).join("")||'<div class="empty">پستی پیدا نشد.</div>';
-    pager("ppager",r,"loadPosts");}).catch(fail);};
-function pager(id,r,fn){var pages=Math.ceil(r.total/r.size);if(pages<=1){$(id).innerHTML="";return;}
-  $(id).innerHTML='<button '+(r.page<=1?"disabled":"")+' onclick="'+fn+'('+(r.page-1)+')">قبلی</button><span class="muted">صفحه '+fa(r.page)+' از '+fa(pages)+'</span><button '+(r.page>=pages?"disabled":"")+' onclick="'+fn+'('+(r.page+1)+')">بعدی</button>';}
-window.loadFreight=function(page){api("/api/posts?freight=1&size=50&page="+page+"&q="+encodeURIComponent($("fq").value)+"&from="+encodeURIComponent($("ffrom").value)).then(function(r){
-  $("fbody").innerHTML=r.items.map(function(p){var f=p.fields||{};return '<tr><td class="muted" style="white-space:nowrap">'+esc(p.date_fa)+'</td><td>'+esc(p.ch_title)+'</td><td><span class="badge b-fr">'+esc(p.klass_fa)+'</span></td><td>'+esc(f.origin||"")+'</td><td>'+esc(f.destination||"")+'</td><td>'+esc(f.commodity||"")+'</td><td>'+(f.quantity_t?fa(f.quantity_t)+" تن":(f.containers?fa(f.containers)+" کانتینر":""))+'</td><td>'+esc(({road:"جاده‌ای",rail:"ریلی",sea:"دریایی",air:"هوایی"})[f.mode]||f.mode||"")+'</td><td>'+(f.international?"بله":"")+'</td><td class="mono">'+esc((f.phones||[]).join("، "))+'</td><td style="max-width:420px"><div style="max-height:90px;overflow:auto;white-space:pre-wrap">'+esc(p.text)+'</div><button class="btn-s" style="margin-top:4px" onclick="analyzePostWithAi('+p.ch_id+','+p.msg_id+')">🤖 AI</button>'+(p.url?' <a href="'+esc(p.url)+'" target="_blank" rel="noopener">پست</a>':'')+'</td></tr>';}).join("")||'<tr><td colspan="11" class="empty">آگهی باری پیدا نشد.</td></tr>';
-  pager("fpager",r,"loadFreight");}).catch(fail);};
+/* =====================================================================
+ * POSTS & FREIGHT
+ * ===================================================================== */
+function fillChannelSelect(){
+  var go=function(){var k=$("pch").value;$("pch").innerHTML='<option value="">همه کانال‌ها</option>'+S.channels.filter(function(c){return c.n_posts>0;}).map(function(c){return '<option value="'+c.ch_id+'">'+esc((c.name||c.title||c.username)+" ("+c.n_posts+")")+'</option>';}).join("");$("pch").value=k;};
+  if(S.channels.length)go();else loadChannels().then(go);
+}
+function fieldsLine(f){
+  if(!f)return "";var a=[];
+  if(f.origin)a.push("مبدأ: "+f.origin);if(f.destination)a.push("مقصد: "+f.destination);
+  if(f.commodity)a.push("کالا: "+f.commodity);if(f.quantity_t)a.push("وزن: "+f.quantity_t+" تن");
+  if(f.containers)a.push(f.containers+" کانتینر");if(f.mode)a.push("روش: "+(MODE_FA[f.mode]||f.mode));
+  if(f.phones&&f.phones.length)a.push("تلفن: "+f.phones.join("، "));if(f.international)a.push("بین‌المللی");
+  return a.join(" · ");
+}
+window.loadPosts=function(page){
+  S.ppage=page;
+  var q="/api/posts?page="+page+"&size=40&q="+encodeURIComponent($("pq").value)+"&ch_id="+$("pch").value+"&from="+encodeURIComponent($("pfrom").value)+"&to="+encodeURIComponent($("pto").value)+($("pfr").checked?"&freight=1":"")+($("pnew").checked?"&new=1":"");
+  api(q).then(function(r){
+    $("pinfo").textContent=fa(r.total)+" پست پیدا شد";
+    $("plist").innerHTML=r.items.map(function(p){
+      var fl=fieldsLine(p.fields);
+      return '<div class="post"><div class="h"><b>'+esc(p.ch_title)+'</b><span class="mono">@'+esc(p.username||"")+'</span><span class="tnum">'+esc(p.date_fa)+'</span><span>'+esc(p.media_type||"")+'</span>'+(p.views?'<span class="tnum">'+fa(p.views)+' بازدید</span>':'')+(p.edited?'<span class="st-tag">ویرایش‌شده</span>':'')+(p.klass&&p.klass.indexOf("DEMAND")===0?'<span class="st-tag b-fr">'+esc(p.klass_fa)+'</span>':'')+(p.forwarded_from?'<span>نقل از '+esc(p.forwarded_from)+'</span>':'')+'<span class="sp"></span><button class="btn-s" onclick="analyzePostWithAi('+p.ch_id+','+p.msg_id+')">تحلیل هوشمند</button>'+(p.url?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">مشاهده در تلگرام</a>':'')+'</div><div class="tx">'+esc(p.text||"")+'</div>'+(p.media?'<div class="muted" style="margin-top:6px">'+esc(p.media).replace(/\n/g,"<br>")+'</div>':'')+(fl&&p.klass&&p.klass.indexOf("DEMAND")===0?'<div class="f">'+esc(fl)+'</div>':'')+'</div>';
+    }).join("")||'<div class="empty">پستی با این معیار پیدا نشد.</div>';
+    pager("ppager",r,"loadPosts");
+  }).catch(fail);
+};
+function pager(id,r,fn){
+  var pages=Math.ceil(r.total/r.size);if(pages<=1){$(id).innerHTML="";return;}
+  $(id).innerHTML='<button '+(r.page<=1?"disabled":"")+' onclick="'+fn+'('+(r.page-1)+')">قبلی</button><span class="muted tnum">صفحه '+fa(r.page)+' از '+fa(pages)+'</span><button '+(r.page>=pages?"disabled":"")+' onclick="'+fn+'('+(r.page+1)+')">بعدی</button>';
+}
+window.loadFreight=function(page){
+  api("/api/posts?freight=1&size=50&page="+page+"&q="+encodeURIComponent($("fq").value)+"&from="+encodeURIComponent($("ffrom").value)).then(function(r){
+    $("fbody").innerHTML=r.items.map(function(p){
+      var f=p.fields||{};
+      return '<tr><td class="muted tnum" style="white-space:nowrap">'+esc(p.date_fa)+'</td><td>'+esc(p.ch_title)+'</td><td><span class="st-tag b-fr">'+esc(p.klass_fa)+'</span></td><td>'+esc(f.origin||"")+'</td><td>'+esc(f.destination||"")+'</td><td>'+esc(f.commodity||"")+'</td><td class="tnum">'+(f.quantity_t?fa(f.quantity_t)+" تن":(f.containers?fa(f.containers)+" کانتینر":""))+'</td><td>'+esc(MODE_FA[f.mode]||f.mode||"")+'</td><td>'+(f.international?"بله":"")+'</td><td class="mono">'+esc((f.phones||[]).join("، "))+'</td><td style="max-width:400px"><div style="max-height:90px;overflow:auto;white-space:pre-wrap">'+esc(p.text)+'</div><div style="margin-top:4px"><button class="btn-s" onclick="analyzePostWithAi('+p.ch_id+','+p.msg_id+')">تحلیل هوشمند</button>'+(p.url?' <a href="'+esc(p.url)+'" target="_blank" rel="noopener">پست</a>':'')+'</div></td></tr>';
+    }).join("")||'<tr><td colspan="11" class="empty">آگهی باری پیدا نشد.</td></tr>';
+    pager("fpager",r,"loadFreight");
+  }).catch(fail);
+};
 
-/* export */
-window.doExport=function(ids){toast("در حال ساخت فایل Excel...");api("/api/export",{ch_ids:ids||[],section:ids?"":$("xsec").value,date_from:$("xfrom").value,date_to:$("xto").value,freight_only:$("xfr").checked,include_empty:$("xempty").checked})
-  .then(function(r){toast("ساخته شد: "+fa(r.posts)+" پست در "+fa(r.sheets)+" شیت کانال");window.location.href="/download?t="+TOKEN+"&f="+encodeURIComponent(r.name);loadExports();}).catch(fail);};
-function loadExports(){if(!S.channels.length)loadChannels();api("/api/exports").then(function(r){$("xlist").innerHTML=r.items.length?'<table><tr><th>فایل</th><th>زمان</th><th>حجم</th><th></th></tr>'+r.items.map(function(x){return '<tr><td class="mono">'+esc(x.name)+'</td><td>'+esc(x.time)+'</td><td>'+fa(Math.round(x.size/1024))+' KB</td><td><a href="/download?t='+TOKEN+'&f='+encodeURIComponent(x.name)+'">دانلود</a></td></tr>';}).join("")+'</table>':'<div class="empty">هنوز فایلی ساخته نشده است.</div>';}).catch(fail);}
-
-/* settings */
+/* =====================================================================
+ * EXPORT & SETTINGS
+ * ===================================================================== */
+window.doExport=function(ids){
+  toast("در حال ساخت فایل Excel...");
+  api("/api/export",{ch_ids:ids||[],section:ids?"":$("xsec").value,date_from:$("xfrom").value,date_to:$("xto").value,freight_only:$("xfr").checked,include_empty:$("xempty").checked})
+    .then(function(r){toast("ساخته شد: "+fa(r.posts)+" پست در "+fa(r.sheets)+" شیت کانال");window.location.href="/download?t="+TOKEN+"&f="+encodeURIComponent(r.name);loadExports();}).catch(fail);
+};
+function loadExports(){
+  if(!S.channels.length)loadChannels();
+  api("/api/exports").then(function(r){
+    $("xlist").innerHTML=r.items.length?'<table><tr><th>فایل</th><th>زمان</th><th>حجم</th><th></th></tr>'+
+      r.items.map(function(x){return '<tr><td class="mono">'+esc(x.name)+'</td><td class="tnum">'+esc(x.time)+'</td><td class="tnum">'+fa(Math.round(x.size/1024))+' KB</td><td><a href="/download?t='+TOKEN+'&f='+encodeURIComponent(x.name)+'">دانلود</a></td></tr>';}).join("")+'</table>':'<div class="empty">هنوز فایلی ساخته نشده است.</div>';
+  }).catch(fail);
+}
 var F1=[["method","روش استخراج","select",[["auto","خودکار (وب، سپس API برای گروه‌ها و لینک‌های دعوت)"],["web","فقط وب (بدون حساب تلگرام)"],["api","فقط API (با حساب تلگرام)"]]],
  ["delay_s","فاصله بین دو درخواست (ثانیه)","number","کمتر از ۲ ثانیه احتمال محدودیت نرخ را بالا می‌برد."],["jitter_s","نوسان تصادفی فاصله (ثانیه)","number"],
- ["max_posts_per_channel","حداکثر پست هر کانال (۰ = همه تاریخچه)","number"],["max_pages_per_run","حداکثر صفحه هر کانال در هر اجرا (۰ = بدون محدودیت)","number","هر صفحه وب حدود ۲۰ پست است؛ کار در اجرای بعدی از همان‌جا ادامه می‌یابد."],
- ["since_date","استخراج کامل تا تاریخ","text","مثلاً 1404/01/01؛ خالی یعنی تا اولین پست کانال."],["update_max_pages","سقف صفحات در به‌روزرسانی","number"],["update_first_pages","صفحات اولیه برای کانال تازه در به‌روزرسانی","number"],
+ ["max_posts_per_channel","حداکثر پست هر کانال (۰ = همه تاریخچه)","number"],["max_pages_per_run","حداکثر صفحه هر کانال در هر اجرا","number","هر صفحه وب حدود ۲۰ پست است."],
+ ["since_date","استخراج کامل تا تاریخ","text","مثلاً 1404/01/01"],["update_max_pages","سقف صفحات در به‌روزرسانی","number"],["update_first_pages","صفحات اولیه برای کانال تازه","number"],
  ["proxy","پراکسی","text","http://127.0.0.1:8080 یا socks5://127.0.0.1:1080"],["user_agent","User-Agent (اختیاری)","text"],["respect_robots","رعایت robots.txt","checkbox"]];
-var F2=[["auto_update_min","به‌روزرسانی خودکار هر چند دقیقه (۰ = خاموش)","number","تا وقتی برنامه باز است، کانال‌های فعال در این فاصله به‌روز می‌شوند."],["auto_export","ساخت خودکار Excel پس از هر اجرا","checkbox"],
- ["pipeline_ingest","فرستادن پست‌های تازه به موتور امتیازدهی و صف بررسی","checkbox"],["ingest_days","فقط پست‌های چند روز اخیر به امتیازدهی بروند","number"],["flood_max_wait_s","حداکثر انتظار خودکار FloodWait در API (ثانیه)","number"]];
-function buildForm(id,fields){$(id).innerHTML=fields.map(function(f){var inp;
-  if(f[2]==="select")inp='<select id="s_'+f[0]+'">'+f[3].map(function(o){return '<option value="'+o[0]+'">'+esc(o[1])+'</option>';}).join("")+'</select>';
-  else if(f[2]==="checkbox")inp='<input type="checkbox" id="s_'+f[0]+'">';
-  else inp='<input id="s_'+f[0]+'" type="'+(f[2]==="number"?"number\" step=\"any\" min=\"0":"text")+'"'+(f[0]==="proxy"||f[0]==="user_agent"?' class="mono"':'')+'>';
-  return '<label>'+esc(f[1])+'</label>'+inp+(typeof f[3]==="string"?'<div class="hint">'+esc(f[3])+'</div>':'');}).join("");}
+var F2=[["auto_update_min","به‌روزرسانی خودکار هر چند دقیقه (۰ = خاموش)","number","تا وقتی برنامه باز است، کانال‌های فعال به‌روز می‌شوند."],["auto_export","ساخت خودکار Excel پس از هر اجرا","checkbox"],
+ ["pipeline_ingest","ارسال پست‌های تازه به موتور امتیازدهی","checkbox"],["ingest_days","پست‌های چند روز اخیر امتیازدهی شوند","number"],["flood_max_wait_s","حداکثر انتظار خودکار FloodWait (ثانیه)","number"]];
+function buildForm(id,fields){
+  $(id).innerHTML=fields.map(function(f){
+    var inp;
+    if(f[2]==="select")inp='<select id="s_'+f[0]+'">'+f[3].map(function(o){return '<option value="'+o[0]+'">'+esc(o[1])+'</option>';}).join("")+'</select>';
+    else if(f[2]==="checkbox")inp='<input type="checkbox" id="s_'+f[0]+'">';
+    else inp='<input id="s_'+f[0]+'" type="'+(f[2]==="number"?"number\" step=\"any\" min=\"0":"text")+'"'+(f[0]==="proxy"||f[0]==="user_agent"?' class="mono"':'')+'>';
+    return '<label>'+esc(f[1])+'</label>'+inp+(typeof f[3]==="string"?'<div class="hint">'+esc(f[3])+'</div>':'');
+  }).join("");
+}
 buildForm("sform1",F1);buildForm("sform2",F2);
 function allKeys(){return F1.concat(F2).map(function(f){return [f[0],f[2]];}).concat([["api_id","text"],["api_hash","text"],["join_invites","checkbox"]]);}
 function loadSettings(){api("/api/settings").then(function(s){S.settings=s;allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;if(k[1]==="checkbox")el.checked=!!s[k[0]];else el.value=s[k[0]]===null?"":s[k[0]];});}).catch(fail);tgStatus();}
-window.saveSettings=function(){var b={};allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;b[k[0]]=k[1]==="checkbox"?el.checked:el.value;});
-  api("/api/settings",b).then(function(){toast("تنظیمات ذخیره شد");loadSettings();}).catch(fail);};
-function tgStatus(){api("/api/tg/status").then(function(s){$("tgStatus").innerHTML=s.user?'<span class="badge b-ok">وارد شده</span> '+esc(s.user):(s.available?'<span class="badge b-warn">وارد نشده</span> برای خواندن گروه‌ها و لینک‌های دعوت وارد شوید.':'<span class="badge">غیرفعال</span> '+esc(s.reason));}).catch(fail);}
-window.tgSend=function(){api("/api/tg/send_code",{phone:$("tgPhone").value}).then(function(){toast("کد به اپ تلگرام شما فرستاده شد");}).catch(fail);};
-window.tgSignIn=function(){api("/api/tg/sign_in",{code:$("tgCode").value,password:$("tgPass").value}).then(function(r){if(r.need_password){toast("حساب رمز دومرحله‌ای دارد؛ رمز را وارد کنید و دوباره «ورود» بزنید",true);$("tgCode").value="";return;}toast("وارد شدید: "+r.user);$("tgCode").value=$("tgPass").value="";tgStatus();}).catch(fail);};
+window.saveSettings=function(){var b={};allKeys().forEach(function(k){var el=$("s_"+k[0]);if(!el)return;b[k[0]]=k[1]==="checkbox"?el.checked:el.value;});api("/api/settings",b).then(function(){toast("تنظیمات ذخیره شد");loadSettings();}).catch(fail);};
+function tgStatus(){api("/api/tg/status").then(function(s){$("tgStatus").innerHTML=s.user?'<span class="st-tag b-ok">وارد شده</span> '+esc(s.user):(s.available?'<span class="st-tag b-warn">وارد نشده</span> برای خواندن گروه‌ها وارد شوید.':'<span class="st-tag">غیرفعال</span> '+esc(s.reason));}).catch(fail);}
+window.tgSend=function(){api("/api/tg/send_code",{phone:$("tgPhone").value}).then(function(){toast("کد به اپ تلگرام ارسال شد");}).catch(fail);};
+window.tgSignIn=function(){api("/api/tg/sign_in",{code:$("tgCode").value,password:$("tgPass").value}).then(function(r){if(r.need_password){toast("رمز دومرحله‌ای را وارد کنید و دوباره «ورود» بزنید",true);$("tgCode").value="";return;}toast("وارد شدید: "+r.user);$("tgCode").value=$("tgPass").value="";tgStatus();}).catch(fail);};
 window.tgLogout=function(){if(!confirm("از حساب تلگرام خارج شوید؟"))return;api("/api/tg/logout",{}).then(function(){toast("خارج شدید");tgStatus();}).catch(fail);};
 
-/* AI Workspace */
+/* =====================================================================
+ * AI WORKSPACE
+ * ===================================================================== */
 var AI={models:[],chat:[],testResults:{}};
 function loadAiModels(){
   return api("/api/ai/models").then(function(s){
     AI.models=s.models||[];
     var box=$("aiStatusBox");
     if(s.configured){
-      box.style.background="#E8F5E9"; box.style.borderRightColor="#2E7D32";
-      box.innerHTML='<b>سرویس هوش مصنوعی فعال است</b> · میزبان: <span class="mono">'+esc(s.endpoint_host)+'</span> · مدل پیش‌فرض: <span class="mono">'+esc(s.default_model)+'</span> · محدودیت نرخ: '+fa(s.rpm_used_last_min)+' از '+fa(s.rpm_limit)+' درخواست در دقیقه اخیر.';
+      box.className="note ok";
+      box.innerHTML='<b>سرویس هوش مصنوعی فعال است</b> · میزبان: <span class="mono">'+esc(s.endpoint_host)+'</span> · مدل پیش‌فرض: <span class="mono">'+esc(s.default_model)+'</span> · مصرف دقیقه اخیر: <span class="tnum">'+fa(s.rpm_used_last_min)+' از '+fa(s.rpm_limit)+'</span>';
     }else{
-      box.style.background="#FFEBEE"; box.style.borderRightColor="#C62828";
-      box.innerHTML='<b>کلید API در متغیر محیطی <span class="mono">'+esc(s.api_key_env)+'</span> تنظیم نشده است.</b> برای فعال‌سازی درخواست‌های زنده، کلید را در تنظیمات محیطی (Secrets) سرور قرار دهید.';
+      box.className="note bad";
+      box.innerHTML='<b>کلید API در متغیر محیطی <span class="mono">'+esc(s.api_key_env)+'</span> تنظیم نشده است.</b>';
     }
     var opts=AI.models.map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.label)+' ('+esc(m.id)+')</option>';}).join("");
     if(!$("aiAnalyzeModel").value)$("aiAnalyzeModel").innerHTML=opts;
@@ -748,12 +1479,12 @@ function renderAiModelsTable(){
   $("aiModelsBox").innerHTML='<table><tr><th>مدل</th><th>ارائه‌دهنده</th><th>پروتکل</th><th>سرعت / رفتار</th><th>توضیح عملیاتی</th><th>وضعیت تست</th><th>عملیات</th></tr>'+
     AI.models.map(function(m,idx){
       var tr=AI.testResults[m.id];
-      var st=tr?(tr.ok?'<span class="badge b-ok">فعال ('+Math.round(tr.latencyMs/100)/10+'s)</span>':'<span class="badge b-bad" title="'+esc(tr.err||"")+'">خطا</span>'):'<span class="badge">آماده تست</span>';
-      return '<tr><td class="mono"><b>'+esc(m.id)+'</b>'+(m.recommended?' <span class="badge b-fr">پیشنهادی</span>':'')+'</td><td>'+esc(m.provider)+'</td><td><span class="badge">'+(m.protocol==="responses"?"Responses API":(m.stream?"Chat SSE":"Chat JSON"))+'</span></td><td class="muted">'+esc(m.speedLabel)+'</td><td class="muted">'+esc(m.notes)+'</td><td>'+st+'</td><td><button class="btn-s" id="aitest_'+idx+'" onclick="testAiModel(\''+esc(m.id)+'\','+idx+')">تست</button></td></tr>';
+      var st=tr?(tr.ok?'<span class="st-tag b-ok tnum">فعال ('+Math.round(tr.latencyMs/100)/10+'s)</span>':'<span class="st-tag b-bad" title="'+esc(tr.err||"")+'">خطا</span>'):'<span class="st-tag">آماده تست</span>';
+      return '<tr><td class="mono"><b>'+esc(m.id)+'</b>'+(m.recommended?' <span class="st-tag b-fr">پیشنهادی</span>':'')+'</td><td>'+esc(m.provider)+'</td><td><span class="st-tag">'+(m.protocol==="responses"?"Responses API":(m.stream?"Chat SSE":"Chat JSON"))+'</span></td><td class="muted">'+esc(m.speedLabel)+'</td><td class="muted">'+esc(m.notes)+'</td><td>'+st+'</td><td><button class="btn-s" id="aitest_'+idx+'" onclick="testAiModel(\''+esc(m.id)+'\','+idx+')">تست</button></td></tr>';
     }).join("")+'</table>';
 }
 window.testAiModel=function(id,idx){
-  var btn=$("aitest_"+idx); if(btn){btn.disabled=true;btn.textContent="..."; }
+  var btn=$("aitest_"+idx); if(btn){btn.disabled=true;btn.textContent="...";}
   return api("/api/ai/test",{model:id}).then(function(r){
     AI.testResults[id]={ok:true,latencyMs:r.latencyMs,content:r.content};
     toast(id+" فعال است ("+Math.round(r.latencyMs/100)/10+" ثانیه)");
@@ -782,21 +1513,21 @@ window.runAiAnalyze=function(postRef){
   api("/api/ai/analyze_post",body).then(function(r){
     var p=r.parsed;
     if(p){
-      $("aiAnalyzeOut").innerHTML='<div class="ai-res"><div><b>دسته:</b> <span class="badge b-fr">'+esc(p.klass)+'</span> (اطمینان '+esc(p.confidence)+') · <b>بین‌المللی:</b> '+(p.international?"بله":"خیر")+'</div>'+
+      $("aiAnalyzeOut").innerHTML='<div class="ai-res"><div><b>دسته:</b> <span class="st-tag b-fr">'+esc(p.klass)+'</span> · اطمینان <span class="tnum">'+esc(p.confidence)+'</span> · <b>بین‌المللی:</b> '+(p.international?"بله":"خیر")+'</div>'+
         '<div><b>مسیر:</b> '+esc(p.origin||"؟")+' ← '+esc(p.destination||"؟")+' · <b>روش:</b> '+esc(p.mode||"—")+(p.incoterms?' ('+esc(p.incoterms)+')':'')+'</div>'+
         '<div><b>کالا:</b> '+esc(p.commodity||"—")+' · <b>مقدار:</b> '+(p.quantity_t!=null?fa(p.quantity_t)+" تن":"—")+'</div>'+
         '<div><b>صاحب بار:</b> '+esc(p.issuer_name||"نامشخص")+(p.phones&&p.phones.length?' · <span class="mono">'+esc(p.phones.join("، "))+'</span>':'')+'</div>'+
         (p.risk_flags&&p.risk_flags.length?'<div style="color:var(--bad)"><b>ریسک‌ها:</b> '+esc(p.risk_flags.join("، "))+'</div>':'')+
         '<div style="margin-top:6px"><b>جمع‌بندی:</b> '+esc(p.summary_fa||"")+'</div>'+
-        '<div class="ai-meta">مدل: '+esc(r.model)+' · زمان: '+Math.round((r.latencyMs||0)/100)/10+'s'+(r.cached?' · از کش':'')+(r.usage&&r.usage.total_tokens?' · توکن: '+fa(r.usage.total_tokens):'')+'</div></div>';
+        '<div class="ai-meta">مدل: '+esc(r.model)+' · زمان: <span class="tnum">'+Math.round((r.latencyMs||0)/100)/10+'s</span>'+(r.cached?' · از کش':'')+(r.usage&&r.usage.total_tokens?' · توکن: '+fa(r.usage.total_tokens):'')+'</div></div>';
     }else{
       $("aiAnalyzeOut").innerHTML='<div class="ai-res"><div style="white-space:pre-wrap">'+esc(r.content)+'</div><div class="ai-meta">مدل: '+esc(r.model)+'</div></div>';
     }
   }).catch(function(e){$("aiAnalyzeOut").innerHTML='<div class="ai-res" style="color:var(--bad)">خطا: '+esc(e.message||String(e))+'</div>';})
-  .finally(function(){btn.disabled=false;btn.textContent="🤖 تحلیل متن بار";});
+  .finally(function(){btn.disabled=false;btn.textContent="تحلیل متن بار";});
 };
 window.analyzePostWithAi=function(chId,msgId){
-  show("ai");
+  window.show("ai");
   api("/api/posts?ch_id="+chId+"&size=200").then(function(r){
     var p=(r.items||[]).filter(function(x){return x.msg_id===msgId;})[0];
     if(p)$("aiText").value=p.text||"";
@@ -832,31 +1563,33 @@ window.sendAiChat=function(){
   }).finally(function(){btn.disabled=false;btn.textContent="ارسال";});
 };
 
-/* Opportunities, Dedup Candidates & Propensity */
-function oppVal(m,k){var v=m&&m[k]&&m[k].value;if(Array.isArray(v))return v.map(function(i){return i&&i.value;}).filter(Boolean).join("، ");return v&&typeof v==="object"?v.value:null;}
+/* =====================================================================
+ * OPPORTUNITIES, DEDUP & PROPENSITY
+ * ===================================================================== */
+function oppVal(m,k){return oppField(m,k);}
 window.loadOpps=function(){
   var q="/api/opportunities?status=open&q="+encodeURIComponent($("oppQ").value)+"&route="+encodeURIComponent($("oppRoute").value)+"&lang="+encodeURIComponent($("oppLang").value)+($("oppIran").checked?"&iran_only=1":"");
   api(q).then(function(r){
     var rg=r.regime||{};
-    $("regimeBanner").innerHTML='<b>رژیم عملیاتی فعال:</b> '+esc(rg.name||"عادی")+' (از '+esc(rg.from||"—")+')'+(rg.note?' — '+esc(rg.note):'')+' · نسخه قواعد: <span class="mono">'+esc(r.weights_version)+'</span>';
+    $("regimeBanner").innerHTML='<b>رژیم عملیاتی فعال:</b> '+esc(rg.name||"عادی")+' · از <span class="tnum">'+esc(rg.from||"—")+'</span>'+(rg.note?' — '+esc(rg.note):'')+' · نسخه قواعد: <span class="mono">'+esc(r.weights_version)+'</span>';
     $("oppStats").textContent=fa(r.total)+" فرصت باز";
     $("oppList").innerHTML=(r.items||[]).map(function(o){
       var m=o.fields_merged||{}, qty=oppVal(m,"quantity_t"), cont=oppVal(m,"containers");
       var amt=qty?fa(qty)+" تن":(cont&&typeof cont==="object"?fa(cont.count)+" کانتینر":"—");
-      var rtCls={direct:"b-ok",human_review:"b-fr",legal_review:"b-warn",blocked:"b-bad"}[o.route]||"";
-      return '<div class="post"><div class="h"><b>امتیاز '+Number(o.score).toFixed(3)+'</b><span class="badge '+rtCls+'">'+esc(o.route_fa)+'</span><span class="mono">'+esc(o.opp_id)+'</span><span>زبان: '+esc(o.lang_fa)+'</span><span>'+(o.iran_related?"مرتبط با ایران":"خارج از ایران")+'</span><span>منطقی بودن '+Number(o.consistency).toFixed(2)+'</span><span>'+fa(o.n_independent)+' شاهد مستقل</span></div>'+
-        '<div style="margin:4px 0"><b>مسیر:</b> '+esc(oppVal(m,"origin")||"؟")+' ← '+esc(oppVal(m,"destination")||"؟")+' · <b>کالا:</b> '+esc(oppVal(m,"commodity")||"—")+' ('+amt+') · <b>روش:</b> '+esc(oppVal(m,"mode")||"—")+' · <b>صاحب بار:</b> '+esc(oppVal(m,"issuer_name")||"نامشخص")+'</div>'+
-        (o.risk_flags&&o.risk_flags.length?'<div style="color:var(--bad);font-size:12px">پرچم خطر: '+esc(o.risk_flags.join("، "))+'</div>':'')+
+      var rtCls={direct:"b-ok",human_review:"b-fr",legal_review:"b-new",blocked:"b-bad"}[o.route]||"";
+      return '<div class="post"><div class="h"><b class="tnum" style="color:var(--navy);font-size:14px">امتیاز '+Number(o.score).toFixed(3)+'</b><span class="st-tag '+rtCls+'">'+esc(o.route_fa)+'</span><span class="mono">'+esc(o.opp_id)+'</span><span>زبان '+esc(o.lang_fa)+'</span><span>'+(o.iran_related?"مرتبط با ایران":"خارج از ایران")+'</span><span class="tnum">انسجام '+Number(o.consistency).toFixed(2)+'</span><span class="tnum">'+fa(o.n_independent)+' شاهد مستقل</span></div>'+
+        '<div style="margin:4px 0"><b>مسیر:</b> '+esc(oppVal(m,"origin")||"؟")+' ← '+esc(oppVal(m,"destination")||"؟")+' · <b>کالا:</b> '+esc(oppVal(m,"commodity")||"—")+' (<span class="tnum">'+amt+'</span>) · <b>روش:</b> '+esc(MODE_FA[oppVal(m,"mode")]||oppVal(m,"mode")||"—")+' · <b>صاحب بار:</b> '+esc(oppVal(m,"issuer_name")||"نامشخص")+'</div>'+
+        (o.risk_flags&&o.risk_flags.length?'<div style="color:var(--bad);font-size:12px">هشدار ریسک: '+esc(o.risk_flags.join("، "))+'</div>':'')+
         '<div class="muted">'+esc(o.explanation)+'</div>'+
-        '<div class="toolbar" style="margin-top:8px;margin-bottom:0">'+
-          '<button class="btn-s btn-p" onclick="quickLabelOpp(\''+esc(o.opp_id)+'\',\'VALID_CURRENT\')">✓ معتبر و جاری</button>'+
-          '<button class="btn-s" onclick="quickLabelOpp(\''+esc(o.opp_id)+'\',\'WON\')">★ قرارداد</button>'+
+        '<div class="toolbar" style="margin-top:10px;margin-bottom:0">'+
+          '<button class="btn-s btn-p" onclick="quickLabelOpp(\''+esc(o.opp_id)+'\',\'VALID_CURRENT\')">معتبر و جاری</button>'+
+          '<button class="btn-s" onclick="quickLabelOpp(\''+esc(o.opp_id)+'\',\'WON\')">قرارداد</button>'+
           '<button class="btn-s" onclick="quickLabelOpp(\''+esc(o.opp_id)+'\',\'BROKER\')">واسطه</button>'+
           '<button class="btn-s btn-d" onclick="quickLabelOpp(\''+esc(o.opp_id)+'\',\'FAKE\')">جعلی</button>'+
-          (o.last_feedback?'<span class="badge b-ok">آخرین برچسب: '+esc(o.last_feedback.label)+' ('+esc(o.last_feedback.reviewer)+')</span>':'')+
+          (o.last_feedback?'<span class="st-tag b-ok">آخرین برچسب: '+esc(o.last_feedback.label)+' ('+esc(o.last_feedback.reviewer)+')</span>':'')+
         '</div></div>';
     }).join("")||'<div class="empty">فرصتی با این فیلتر پیدا نشد.</div>';
-    $("candTbl").innerHTML=(r.candidate_pairs&&r.candidate_pairs.length)?'<table><tr><th>شاهد ۱</th><th>شاهد ۲</th><th>شباهت</th><th>وضعیت</th></tr>'+r.candidate_pairs.map(function(c){return '<tr><td class="mono">'+esc(c.a_id)+'</td><td class="mono">'+esc(c.b_id)+'</td><td>'+Number(c.similarity).toFixed(2)+'</td><td class="muted">'+esc(c.reason)+'</td></tr>';}).join("")+'</table>':'<div class="empty">جفت کاندید مرزی (۰٫۶۰ تا ۰٫۸۵) ثبت نشده است.</div>';
+    $("candTbl").innerHTML=(r.candidate_pairs&&r.candidate_pairs.length)?'<table><tr><th>شاهد ۱</th><th>شاهد ۲</th><th>شباهت</th><th>وضعیت</th></tr>'+r.candidate_pairs.map(function(c){return '<tr><td class="mono">'+esc(c.a_id)+'</td><td class="mono">'+esc(c.b_id)+'</td><td class="tnum">'+Number(c.similarity).toFixed(2)+'</td><td class="muted">'+esc(c.reason)+'</td></tr>';}).join("")+'</table>':'<div class="empty">جفت کاندید مرزی (۰٫۶۰ تا ۰٫۸۵) ثبت نشده است.</div>';
   }).catch(fail);
 };
 window.quickLabelOpp=function(id,lab){
@@ -868,25 +1601,27 @@ window.quickLabelOpp=function(id,lab){
 window.rescoreOpps=function(){api("/api/opportunities/rescore",{}).then(function(r){toast("امتیازدهی "+fa(r.scored)+" فرصت انجام شد");loadOpps();}).catch(fail);};
 function loadForecasts(){
   api("/api/forecasts").then(function(r){
-    $("forecastTbl").innerHTML=(r.forecasts&&r.forecasts.length)?'<table><tr><th>شرکت / نماد</th><th>احتمال ۳۰ روزه</th><th>احتمال ۹۰ روزه</th><th>سیگنال‌ها</th><th>شواهد مؤثر (ردیف اخیر)</th></tr>'+
-      r.forecasts.map(function(f){return '<tr><td><b>'+esc(f.company)+'</b>'+(f.symbol?' <span class="badge">'+esc(f.symbol)+'</span>':'')+'</td><td><span class="badge b-new">'+(f.propensity_30d*100).toFixed(0)+'٪</span></td><td><span class="badge b-fr">'+(f.propensity_90d*100).toFixed(0)+'٪</span></td><td>'+fa(f.signal_count)+'</td><td class="muted">'+f.signals.slice(0,2).map(function(s){return esc(s.title)+' ('+esc(s.published_at)+')';}).join('<br>')+'</td></tr>';}).join("")+'</table>':'<div class="empty">سیگنال پیش‌بین (لایه E) ثبت نشده است.</div>';
+    $("forecastTbl").innerHTML=(r.forecasts&&r.forecasts.length)?'<table><tr><th>شرکت / نماد</th><th>احتمال ۳۰ روزه</th><th>احتمال ۹۰ روزه</th><th>سیگنال‌ها</th><th>شواهد مؤثر</th></tr>'+
+      r.forecasts.map(function(f){return '<tr><td><b>'+esc(f.company)+'</b>'+(f.symbol?' <span class="muted">· '+esc(f.symbol)+'</span>':'')+'</td><td class="tnum"><span class="st-tag b-new">'+(f.propensity_30d*100).toFixed(0)+'٪</span></td><td class="tnum"><span class="st-tag b-fr">'+(f.propensity_90d*100).toFixed(0)+'٪</span></td><td class="tnum">'+fa(f.signal_count)+'</td><td class="muted">'+f.signals.slice(0,2).map(function(s){return esc(s.title)+' ('+esc(s.published_at)+')';}).join('<br>')+'</td></tr>';}).join("")+'</table>':'<div class="empty">سیگنال پیش‌بین (لایه E) ثبت نشده است.</div>';
   }).catch(fail);
 }
 
-/* Sources, Adaptive Crawler & Codal Monthly */
+/* =====================================================================
+ * SOURCES, ADAPTIVE CRAWLER & CODAL EXCEL
+ * ===================================================================== */
 window.loadSources=function(){
   api("/api/sources").then(function(r){
     $("sourcesTbl").innerHTML='<table><tr><th>منبع</th><th>رده</th><th>آداپتور</th><th>λ̂ (نرخ تغییر)</th><th>بازه پیشنهادی (ساعت)</th><th>اولویت</th><th>اعتبار بتا</th><th>بازدید / تغییر</th><th>عملیات</th></tr>'+
       (r.items||[]).map(function(s){
-        return '<tr><td><b>'+esc(s.name)+'</b><div class="mono muted">'+esc(s.source_id)+'</div></td><td><span class="badge">'+esc(s.tier)+'</span></td><td class="mono">'+esc(s.adapter)+'</td><td class="mono">'+Number(s.lambda_hat).toFixed(3)+'</td><td>'+fa(s.dt_hours)+'</td><td class="mono">'+Number(s.priority).toFixed(3)+'</td><td><span class="badge b-ok">'+Number(s.reliability).toFixed(2)+'</span></td><td>'+fa(s.n_visits)+' / '+fa(s.x_changed)+'</td><td>'+(s.url?'<button class="btn-s" onclick="fetchSourceOne(\''+esc(s.source_id)+'\')">⟳ واکشی آنلاین</button>':'<span class="muted">ورود دستی/فایل</span>')+'</td></tr>';
+        return '<tr><td><b>'+esc(s.name)+'</b><div class="mono muted">'+esc(s.source_id)+'</div></td><td><span class="st-tag">رده '+esc(s.tier)+'</span></td><td class="mono">'+esc(s.adapter)+'</td><td class="tnum">'+Number(s.lambda_hat).toFixed(3)+'</td><td class="tnum">'+fa(s.dt_hours)+'</td><td class="tnum">'+Number(s.priority).toFixed(3)+'</td><td class="tnum"><span class="st-tag b-ok">'+Number(s.reliability).toFixed(2)+'</span></td><td class="tnum">'+fa(s.n_visits)+' / '+fa(s.x_changed)+'</td><td>'+(s.url?'<button class="btn-s" onclick="fetchSourceOne(\''+esc(s.source_id)+'\')">واکشی آنلاین</button>':'<span class="muted">ورود دستی/فایل</span>')+'</td></tr>';
       }).join("")+'</table>';
   }).catch(fail);
   api("/api/snapshots").then(function(r){
     $("snapTbl").innerHTML=(r.items&&r.items.length)?'<table><tr><th>#</th><th>منبع</th><th>زمان</th><th>حجم</th><th>SHA-256</th><th>کد HTTP</th></tr>'+
-      r.items.slice(0,20).map(function(x){return '<tr><td>'+fa(x.snapshot_id)+'</td><td>'+esc(x.source_id)+'</td><td class="mono">'+esc(x.fetched_at)+'</td><td>'+fa(x.size_bytes)+' B</td><td class="mono">'+esc(x.sha256.slice(0,16))+'…</td><td>'+esc(x.http_status)+'</td></tr>';}).join("")+'</table>':'<div class="empty">سندی بایگانی نشده است.</div>';
+      r.items.slice(0,20).map(function(x){return '<tr><td class="tnum">'+fa(x.snapshot_id)+'</td><td>'+esc(x.source_id)+'</td><td class="tnum">'+esc(x.fetched_at)+'</td><td class="tnum">'+fa(x.size_bytes)+' B</td><td class="mono">'+esc(x.sha256.slice(0,16))+'…</td><td class="tnum">'+esc(x.http_status)+'</td></tr>';}).join("")+'</table>':'<div class="empty">سندی بایگانی نشده است.</div>';
   }).catch(fail);
 };
-window.fetchSourceOne=function(id){toast("در حال واکشی "+id+"...");api("/api/sources/fetch",{source_id:id}).then(function(r){toast("کد "+r.http_status+" · λ̂="+r.lambda_hat);loadSources();}).catch(fail);};
+window.fetchSourceOne=function(id){toast("در حال واکشی "+id+"...");api("/api/sources/fetch",{source_id:id}).then(function(r){toast("کد "+r.http_status+" · λ̂="+r.lambda_hat);if($("p-sources").className.indexOf("on")>=0)loadSources();if($("p-dash").className.indexOf("on")>=0)loadOverview();}).catch(fail);};
 window.decaySources=function(){api("/api/sources/decay",{factor:0.9}).then(function(){toast("وزن بازخورد منابع تضعیف شد");loadSources();}).catch(fail);};
 window.uploadIngestFile=function(inp){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var b64=String(rd.result).split(",")[1]||"";api("/api/sources/ingest",{source_id:$("ingSource").value,filename:f.name,b64:b64}).then(function(r){$("ingRes").textContent="ثبت شد: "+r.evidence_added+" شاهد و "+r.events_added+" رویداد پیش‌بینی (اسنپ‌شات #"+r.snapshot_id+")";toast("ورود داده انجام شد");loadSources();}).catch(fail);inp.value="";};rd.readAsDataURL(f);};
 window.submitIngestText=function(){var t=$("ingText").value;if(!t.trim()){toast("متن خالی است",true);return;}api("/api/sources/ingest",{source_id:$("ingSource").value,text:t}).then(function(r){$("ingRes").textContent="ثبت شد: "+r.evidence_added+" شاهد و "+r.events_added+" رویداد (اسنپ‌شات #"+r.snapshot_id+")";toast("استخراج انجام شد");loadSources();}).catch(fail);};
@@ -894,24 +1629,26 @@ window.runCodalExcel=function(action){
   var f=$("cmFile").files[0];if(!f){toast("ابتدا فایل .xls یا .xlsx کدال را انتخاب کنید",true);return;}
   var rd=new FileReader();rd.onload=function(){var b64=String(rd.result).split(",")[1]||"";
     api("/api/codal/"+action,{filename:f.name,b64:b64,symbol:$("cmSymbol").value,company:$("cmCompany").value}).then(function(r){
-      var warn=(r.audit_warnings||[]).map(function(w){return '<div style="color:var(--bad)">⚠ '+esc(w)+'</div>';}).join("");
+      var warn=(r.audit_warnings||[]).map(function(w){return '<div style="color:var(--bad)">هشدار ممیزی: '+esc(w)+'</div>';}).join("");
       var evs=(r.events||[]).map(function(e){return '<li>'+esc(e.event_type)+': '+esc(e.title)+'</li>';}).join("");
       $("cmResult").innerHTML='<div class="ai-res"><b>'+esc(r.company)+' ('+esc(r.symbol)+')</b> · دوره '+esc(r.period_end)+
-        '<div>تولید: '+fa(r.production_t)+' تن · فروش کل: '+fa(r.sales_t)+' تن · <b>صادرات: '+fa(r.export_sales_t)+' تن</b> · مواد وارداتی: '+fa(r.rawmat_import_t)+' تن</div>'+
+        '<div class="tnum">تولید: '+fa(r.production_t)+' تن · فروش کل: '+fa(r.sales_t)+' تن · <b>صادرات: '+fa(r.export_sales_t)+' تن</b> · مواد وارداتی: '+fa(r.rawmat_import_t)+' تن</div>'+
         warn+(evs?'<ul>'+evs+'</ul>':'')+'</div>';
       toast(action==="import"?"گزارش کدال ثبت شد":"بازرسی کدال انجام شد");
       if(action==="import")loadSources();
     }).catch(fail);};rd.readAsDataURL(f);
 };
 
-/* Alerts Engine */
+/* =====================================================================
+ * ALERTS & ANALYTICS
+ * ===================================================================== */
 function loadAlerts(){
   api("/api/alerts/settings").then(function(s){
     $("al_enabled").checked=!!s.enabled; $("al_min_score").value=s.min_score; $("al_iran_only").checked=!!s.iran_only;
     $("al_max_age_hours").value=s.max_age_hours; $("al_max_per_round").value=s.max_per_round;
     $("al_qstart").value=s.quiet_start_tehran; $("al_qend").value=s.quiet_end_tehran;
-    $("alQuietBadge").textContent=s.quiet_now?"🌙 اکنون در ساعات سکوت تهران":"☀ زمان فعال ارسال";
-    $("alQuietBadge").className="badge "+(s.quiet_now?"b-warn":"b-ok");
+    $("alQuietBadge").textContent=s.quiet_now?"ساعات سکوت تهران":"زمان فعال ارسال";
+    $("alQuietBadge").className="st-tag "+(s.quiet_now?"b-warn":"b-ok");
     var rtSet={};(s.routes||[]).forEach(function(r){rtSet[r]=1;});
     document.querySelectorAll(".al-rt").forEach(function(cb){cb.checked=!!rtSet[cb.value];});
     $("al_tg_en").checked=!!s.telegram.enabled; $("al_tg_tok").value=s.telegram.bot_token||""; $("al_tg_chat").value=s.telegram.chat_id||""; $("al_tg_proxy").value=s.telegram.proxy||"";
@@ -921,7 +1658,7 @@ function loadAlerts(){
   }).catch(fail);
   api("/api/alerts/log").then(function(r){
     $("alLogTbl").innerHTML=(r.items&&r.items.length)?'<table><tr><th>زمان</th><th>کانال</th><th>فرصت</th><th>نوع</th><th>وضعیت</th><th>خلاصه</th></tr>'+
-      r.items.map(function(x){return '<tr><td class="mono">'+esc(x.ts)+'</td><td>'+esc(x.channel)+'</td><td class="mono">'+esc(x.opp_id)+'</td><td>'+esc(x.kind)+'</td><td>'+(x.ok?'<span class="badge b-ok">موفق</span>':'<span class="badge b-bad">خطا</span>')+'</td><td>'+esc(x.summary)+'</td></tr>';}).join("")+'</table>':'<div class="empty">هنوز هشداری ارسال یا شبیه‌سازی نشده است.</div>';
+      r.items.map(function(x){return '<tr><td class="tnum">'+esc(x.ts)+'</td><td>'+esc(x.channel)+'</td><td class="mono">'+esc(x.opp_id)+'</td><td>'+esc(x.kind)+'</td><td>'+(x.ok?'<span class="st-tag b-ok">موفق</span>':'<span class="st-tag b-bad">خطا</span>')+'</td><td>'+esc(x.summary)+'</td></tr>';}).join("")+'</table>':'<div class="empty">هنوز هشداری ارسال یا شبیه‌سازی نشده است.</div>';
   }).catch(fail);
 }
 window.saveAlertSettings=function(){
@@ -939,7 +1676,6 @@ window.saveAlertSettings=function(){
 window.testAlertCh=function(ch){api("/api/alerts/test",{channel:ch}).then(function(r){toast(r.ok?"تست موفق: "+r.summary:r.error||r.summary,!r.ok);loadAlerts();}).catch(fail);};
 window.runAlertsNow=function(dry){api("/api/alerts/run",{dry_run:dry,force:true}).then(function(r){toast(dry?"پیش‌نمایش آزمایشی: "+fa(r.preview.length)+" پیام":"ارسال انجام شد: "+fa(r.sent)+" پیام");loadAlerts();}).catch(fail);};
 
-/* Gold Evaluation & Lead-Time Analytics */
 function loadAnalytics(){
   api("/api/analytics/gold").then(function(r){S.goldDocs=r.docs||[];renderGoldDocs();}).catch(fail);
   runLeadTime();
@@ -948,39 +1684,61 @@ window.renderGoldDocs=function(){
   var blind=$("goldBlind").checked;
   $("goldTbl").innerHTML='<table><tr><th>شناسه</th><th>بخش</th><th>دسته طلایی</th><th>متن</th></tr>'+
     (S.goldDocs||[]).map(function(d){
-      return '<tr><td class="mono">'+esc(d.doc_id)+'</td><td><span class="badge '+(d.split==="holdout"?"b-warn":"b-new")+'">'+esc(d.split)+'</span></td><td>'+(blind?'<span class="muted">مخفی (حالت کور)</span>':'<span class="badge b-fr">'+esc(d.class)+'</span>')+'</td><td style="max-width:340px">'+esc((d.text||"").slice(0,130))+'…</td></tr>';
+      return '<tr><td class="mono">'+esc(d.doc_id)+'</td><td><span class="st-tag '+(d.split==="holdout"?"b-warn":"b-new")+'">'+esc(d.split)+'</span></td><td>'+(blind?'<span class="muted">مخفی (حالت کور)</span>':'<span class="st-tag b-fr">'+esc(d.class)+'</span>')+'</td><td style="max-width:340px">'+esc((d.text||"").slice(0,130))+'…</td></tr>';
     }).join("")+'</table>';
 };
 window.runGoldEval=function(split){
   $("evalRes").textContent="در حال محاسبه...";
   api("/api/analytics/eval",{split:split,mode:$("evalMode").value}).then(function(r){
-    var acc=Object.keys(r.acceptance||{}).map(function(k){return '<span class="badge '+(r.acceptance[k]?"b-ok":"b-bad")+'">'+esc(k)+'</span>';}).join(" ");
-    var errs=r.errors_redacted?'<div class="note" style="margin-top:8px">🔒 بخش Holdout ارزیابی شد (دفعه '+fa(r.holdout_eval_count)+'): خطاهای جزئی اسناد طبق پروتکل ضدبیش‌برازش مخفی شده است.</div>':
+    var acc=Object.keys(r.acceptance||{}).map(function(k){return '<span class="st-tag '+(r.acceptance[k]?"b-ok":"b-bad")+'">'+esc(k)+'</span>';}).join(" ");
+    var errs=r.errors_redacted?'<div class="note" style="margin-top:8px">بخش Holdout ارزیابی شد (دفعه '+fa(r.holdout_eval_count)+'): خطاهای جزئی اسناد طبق پروتکل مخفی مانده است.</div>':
       ((r.errors&&r.errors.length)?'<div class="muted" style="margin-top:6px">خطاها ('+fa(r.error_count)+'): '+esc(r.errors.map(function(e){return e.doc_id+' ['+e.truth_class+'≠'+e.pred_class+']';}).join(" | "))+'</div>':'');
-    $("evalRes").innerHTML='<div class="ai-res"><div><b>بخش:</b> '+esc(r.split)+' · <b>روش:</b> '+esc(r.mode)+' · <b>اسناد:</b> '+fa(r.n_docs)+'</div>'+
-      '<div><b>Micro-F1 فیلدها:</b> '+Number(r.key_micro.f1||0).toFixed(3)+' (P='+Number(r.key_micro.precision||0).toFixed(2)+' R='+Number(r.key_micro.recall||0).toFixed(2)+') · <b>Macro-F1 دسته:</b> '+Number(r.classes.macro_f1||0).toFixed(3)+'</div>'+
-      '<div style="margin-top:6px">'+acc+'</div>'+errs+'</div>';
+    $("evalRes").innerHTML='<div class="ai-res"><div><b>بخش:</b> '+esc(r.split)+' · <b>روش:</b> '+esc(r.mode)+' · <b>اسناد:</b> <span class="tnum">'+fa(r.n_docs)+'</span></div>'+
+      '<div class="tnum"><b>Micro-F1 فیلدها:</b> '+Number(r.key_micro.f1||0).toFixed(3)+' (P='+Number(r.key_micro.precision||0).toFixed(2)+' R='+Number(r.key_micro.recall||0).toFixed(2)+') · <b>Macro-F1 دسته:</b> '+Number(r.classes.macro_f1||0).toFixed(3)+'</div>'+
+      '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+acc+'</div>'+errs+'</div>';
   }).catch(fail);
 };
-window.calcKappa=function(){api("/api/analytics/kappa",{}).then(function(r){$("kappaOut").textContent="κ = "+r.kappa+" (توافق مشاهده‌شده "+r.observed_agreement+" روی "+r.n+" جفت)";}).catch(fail);};
+window.calcKappa=function(){api("/api/analytics/kappa",{}).then(function(r){$("kappaOut").textContent="κ = "+r.kappa+" (توافق "+r.observed_agreement+" روی "+r.n+" جفت)";}).catch(fail);};
 window.checkAuditChain=function(){api("/api/audit").then(function(r){toast(r.ok?"زنجیره ممیزی سالم است ("+fa(r.count)+" رکورد)":"خطا در زنجیره ممیزی!",!r.ok);}).catch(fail);};
 window.runLeadTime=function(){
   api("/api/analytics/leadtime/run",{horizon:Number($("ltHorizon").value||60),min_n:Number($("ltMinN").value||30)}).then(function(r){
     $("ltTbl").innerHTML='<table><tr><th>نوع رویداد</th><th>تعداد</th><th>واحد</th><th>نرخ اصابت</th><th>نرخ پایه (۲۰ کنترل)</th><th>Lift</th><th>میانه Lead (روز)</th><th>p-value</th><th>FDR q</th><th>نتیجه</th></tr>'+
       (r.by_type||[]).map(function(x){
-        var vb=x.verdict==="leading"?'<span class="badge b-ok">پیشرو (Leading)</span>':(x.verdict==="not_shown"?'<span class="badge b-bad">اثبات نشد</span>':'<span class="badge b-warn">داده ناکافی</span>');
-        return '<tr><td class="mono"><b>'+esc(x.event_type)+'</b></td><td>'+fa(x.n_evaluable)+'</td><td>'+fa(x.n_entities)+'</td><td>'+(x.hit_rate*100).toFixed(1)+'٪</td><td>'+(x.base_rate*100).toFixed(1)+'٪</td><td><b>'+Number(x.lift).toFixed(2)+'×</b></td><td>'+(x.lead_median!==null?fa(x.lead_median)+" ("+fa(x.lead_p25)+"–"+fa(x.lead_p75)+")":"—")+'</td><td class="mono">'+Number(x.p).toExponential(2)+'</td><td class="mono">'+Number(x.q).toExponential(2)+'</td><td>'+vb+'</td></tr>';
+        var vb=x.verdict==="leading"?'<span class="st-tag b-ok">پیشرو (Leading)</span>':(x.verdict==="not_shown"?'<span class="st-tag b-bad">اثبات نشد</span>':'<span class="st-tag b-warn">داده ناکافی</span>');
+        return '<tr><td class="mono"><b>'+esc(x.event_type)+'</b></td><td class="tnum">'+fa(x.n_evaluable)+'</td><td class="tnum">'+fa(x.n_entities)+'</td><td class="tnum">'+(x.hit_rate*100).toFixed(1)+'٪</td><td class="tnum">'+(x.base_rate*100).toFixed(1)+'٪</td><td class="tnum"><b>'+Number(x.lift).toFixed(2)+'×</b></td><td class="tnum">'+(x.lead_median!==null?fa(x.lead_median)+" ("+fa(x.lead_p25)+"–"+fa(x.lead_p75)+")":"—")+'</td><td class="mono">'+Number(x.p).toExponential(2)+'</td><td class="mono">'+Number(x.q).toExponential(2)+'</td><td>'+vb+'</td></tr>';
       }).join("")+'</table>';
   }).catch(fail);
 };
 
-/* Codal, TSETMC & MCP Real-Time Integration */
+/* =====================================================================
+ * DEDICATED CODAL, TSETMC & MCP EXPLORER + CHARTS + DATA GRID (#p-codal)
+ * ===================================================================== */
+var FIN={data:null,chartMode:"monthly",gridTab:"statements",sortKey:"current_period",sortDir:-1,timer:null};
+
 function safeHref(u){var s=String(u||"").trim();return /^https?:\/\//i.test(s)?s:"#";}
 window.toggleStmtType=function(){
   $("cmcpStmtType").style.display=$("cmcpToolName").value==="alinvest_financial_statement"?"inline-block":"none";
 };
+function applyCodalStateToFinWidget(d){
+  FIN.data=d;
+  var symSel=$("finSym"), keep=symSel.value;
+  var syms=(d.quotes||[]).map(function(q){return q.symbol;});
+  symSel.innerHTML='<option value="">همه نمادهای رصدشده</option>'+syms.map(function(s){return '<option value="'+esc(s)+'">'+esc(s)+'</option>';}).join("");
+  if(keep&&syms.indexOf(keep)>=0)symSel.value=keep;
+  var liveN=(d.quotes||[]).filter(function(q){return q.source==="tsetmc_live";}).length;
+  $("finMetaLine").textContent="منابع: Alilnvest-Codal + iran-bourse-mcp + TSETMC  ·  نمادها: "+fa((d.quotes||[]).length)+" ("+fa(liveN)+" زنده TSETMC)  ·  صورت‌های مالی: "+fa((d.statements||[]).length)+"  ·  گزارش‌های ماهانه: "+fa((d.monthly_feed||[]).length)+"  ·  آخرین همگام‌سازی: "+(d.last_sync_at?d.last_sync_at.replace("T"," ").slice(0,19):"—");
+  renderDashFinAll();
+}
+window.loadDashFinWidget=function(){
+  return api("/api/codal_mcp/state").then(function(d){
+    applyCodalStateToFinWidget(d);
+  }).catch(function(e){
+    $("finMetaLine").textContent="خطا در بارگذاری داده‌های مالی: "+(e.message||e);
+  });
+};
 window.loadCodalMcp=function(){
   api("/api/codal_mcp/state").then(function(d){
+    applyCodalStateToFinWidget(d);
     var s=d.settings||{};
     $("cmcp_mode").value=s.mode||"hybrid_live";
     $("cmcp_url").value=s.mcp_url||"";
@@ -989,54 +1747,51 @@ window.loadCodalMcp=function(){
     $("cmcp_auto").checked=!!s.auto_sync_enabled;
     $("cmcp_int").value=s.auto_sync_interval_s||120;
     $("cmcp_syms").value=(s.tracked_symbols||[]).join("، ");
-    $("cmcpSyncTime").textContent=d.last_sync_at?("آخرین همگام‌سازی: "+d.last_sync_at):"";
-    $("cmcpBanner").innerHTML='<b>وضعیت یکپارچه‌سازی بازار سرمایه:</b> حالت <span class="badge b-new">'+esc(s.mode)+'</span> · نمادهای رصدشده: '+fa((s.tracked_symbols||[]).length)+' · اطلاعیه‌ها: '+fa((d.filings||[]).length)+' · صورت‌های مالی: '+fa((d.statements||[]).length)+(s.auto_sync_enabled?' · <span class="badge b-ok">همگام‌سازی خودکار فعال</span>':' · <span class="badge">همگام‌سازی خودکار خاموش</span>');
+    $("cmcpSyncTime").textContent=d.last_sync_at?("آخرین همگام‌سازی: "+d.last_sync_at.replace("T"," ").slice(0,19)):"";
+    $("cmcpBanner").innerHTML='<b>وضعیت بازار سرمایه و کدال:</b> حالت <span class="st-tag b-new">'+esc(s.mode)+'</span> · نمادهای رصدشده: <span class="tnum">'+fa((s.tracked_symbols||[]).length)+'</span> · اطلاعیه‌ها: <span class="tnum">'+fa((d.filings||[]).length)+'</span> · صورت‌های مالی: <span class="tnum">'+fa((d.statements||[]).length)+'</span> · '+(s.auto_sync_enabled?'<span class="st-tag b-ok">همگام‌سازی خودکار فعال</span>':'<span class="st-tag">همگام‌سازی خودکار خاموش</span>');
 
     $("cmcpQuotesTbl").innerHTML=(d.quotes&&d.quotes.length)?'<table><tr><th>نماد</th><th>پایانی</th><th>تغییر</th><th>حجم</th><th>منبع</th><th>ابزار سریع</th></tr>'+
       d.quotes.map(function(q){
         var chCls=q.change_pct>0?"b-ok":(q.change_pct<0?"b-bad":"");
-        var srcBadge=q.source==="tsetmc_live"?'<span class="badge b-ok">TSETMC زنده</span>':'<span class="badge">شبیه‌سازی</span>';
-        return '<tr><td><b>'+esc(q.symbol)+'</b><div class="muted">'+esc(q.company_name)+'</div></td><td class="mono">'+fa(q.close_price)+'</td><td><span class="badge '+chCls+'">'+(q.change_pct>=0?"+":"")+Number(q.change_pct).toFixed(2)+'٪</span></td><td class="mono">'+fa(Math.round(q.volume/1e6))+'M</td><td>'+srcBadge+'</td><td><button class="btn-s" onclick="quickRunTool(\'alinvest_financial_statement\',\''+esc(q.symbol)+'\')">صورت مالی</button> <button class="btn-s" onclick="quickRunTool(\'monthly_activity\',\''+esc(q.symbol)+'\')">ماهانه</button></td></tr>';
+        var srcBadge=q.source==="tsetmc_live"?'<span class="st-tag b-ok">TSETMC زنده</span>':'<span class="st-tag">شبیه‌سازی</span>';
+        return '<tr><td><b>'+esc(q.symbol)+'</b><div class="muted">'+esc(q.company_name)+'</div></td><td class="tnum">'+fa(q.close_price)+'</td><td class="tnum"><span class="st-tag '+chCls+'">'+(q.change_pct>=0?"+":"")+Number(q.change_pct).toFixed(2)+'٪</span></td><td class="tnum">'+fa(Math.round(q.volume/1e6))+'M</td><td>'+srcBadge+'</td><td style="white-space:nowrap"><button class="btn-s" onclick="quickRunTool(\'alinvest_financial_statement\',\''+esc(q.symbol)+'\')">صورت مالی</button> <button class="btn-s" onclick="quickRunTool(\'monthly_activity\',\''+esc(q.symbol)+'\')">ماهانه</button></td></tr>';
       }).join("")+'</table>':'<div class="empty">داده‌ای یافت نشد.</div>';
 
     $("cmcpMonthlyTbl").innerHTML=(d.monthly_feed&&d.monthly_feed.length)?'<table><tr><th>نماد / شرکت</th><th>کالا و مسیر</th><th>تولید (تن)</th><th>صادرات (تن)</th><th>رشد صادرات</th><th>انباشت</th></tr>'+
       d.monthly_feed.map(function(m){
         var gCls=m.export_growth_pct>=15?"b-ok":(m.export_growth_pct<0?"b-bad":"");
-        return '<tr><td><b>'+esc(m.symbol)+'</b><div class="muted">'+esc(m.company)+'</div></td><td class="muted">'+esc(m.commodity_group)+'<br>'+esc(m.origin_hint)+' ← '+esc(m.dest_hint)+'</td><td class="mono">'+fa(m.production_t)+'</td><td class="mono"><b>'+fa(m.export_sales_t)+'</b></td><td><span class="badge '+gCls+'">'+(m.export_growth_pct>=0?"+":"")+m.export_growth_pct+'٪</span></td><td class="mono">'+fa(m.inventory_build_t)+'</td></tr>';
+        return '<tr><td><b>'+esc(m.symbol)+'</b><div class="muted">'+esc(m.company)+'</div></td><td class="muted">'+esc(m.commodity_group)+'<br>'+esc(m.origin_hint)+' ← '+esc(m.dest_hint)+'</td><td class="tnum">'+fa(m.production_t)+'</td><td class="tnum"><b>'+fa(m.export_sales_t)+'</b></td><td class="tnum"><span class="st-tag '+gCls+'">'+(m.export_growth_pct>=0?"+":"")+m.export_growth_pct+'٪</span></td><td class="tnum">'+fa(m.inventory_build_t)+'</td></tr>';
       }).join("")+'</table>':'<div class="empty">گزارش ماهانه‌ای ثبت نشده است.</div>';
 
     $("cmcpFilingsTbl").innerHTML=(d.filings&&d.filings.length)?'<table><tr><th>نماد</th><th>عنوان اطلاعیه و نشانه بار</th><th>کد</th><th>منبع</th></tr>'+
       d.filings.map(function(f){
-        var rel=f.freight_relevance==="high"?'<span class="badge b-fr">مرتبط بالا</span>':'<span class="badge">متوسط</span>';
-        return '<tr><td><b>'+esc(f.symbol)+'</b><div class="muted mono">'+esc(f.published_at.slice(0,10))+'</div></td><td><a href="'+esc(safeHref(f.url))+'" target="_blank" rel="noopener">'+esc(f.title)+'</a><div class="muted">'+esc(f.freight_hint)+'</div></td><td><span class="badge">'+esc(f.letter_code)+'</span> '+rel+'</td><td class="mono">'+esc(f.source)+'</td></tr>';
+        var rel=f.freight_relevance==="high"?'<span class="st-tag b-fr">مرتبط بالا</span>':'<span class="st-tag">متوسط</span>';
+        return '<tr><td><b>'+esc(f.symbol)+'</b><div class="muted tnum">'+esc(f.published_at.slice(0,10))+'</div></td><td><a href="'+esc(safeHref(f.url))+'" target="_blank" rel="noopener">'+esc(f.title)+'</a><div class="muted">'+esc(f.freight_hint)+'</div></td><td><span class="st-tag">'+esc(f.letter_code)+'</span> '+rel+'</td><td class="mono">'+esc(f.source)+'</td></tr>';
       }).join("")+'</table>':'<div class="empty">اطلاعیه‌ای موجود نیست.</div>';
 
-    $("cmcpStmtsBox").innerHTML=(d.statements&&d.statements.length)?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:12px">'+
+    $("cmcpStmtsBox").innerHTML=(d.statements&&d.statements.length)?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:14px">'+
       d.statements.slice(0,6).map(function(st){
-        return '<div class="card"><b>'+esc(st.company)+' ('+esc(st.symbol)+') — '+esc(st.statement_title_fa)+'</b><div class="muted">دوره '+esc(st.period_end)+' · واحد: '+esc(st.currency_unit)+' · منبع: <span class="mono">'+esc(st.source)+'</span></div>'+
-          '<table style="margin-top:6px"><tr><th>سرفصل</th><th>دوره جاری</th><th>دوره قبل</th><th>تغییر</th></tr>'+
-          (st.rows||[]).slice(0,5).map(function(r){return '<tr><td>'+esc(r.item)+'</td><td class="mono">'+fa(r.current_period)+'</td><td class="mono">'+fa(r.prior_period)+'</td><td>'+(r.change_pct>=0?"+":"")+r.change_pct+'٪</td></tr>';}).join("")+
-          '</table><div class="f" style="margin-top:6px;background:#F4F8FD;padding:5px 8px;border-radius:5px;font-size:12px">🚢 '+esc(st.freight_indicators&&st.freight_indicators.freight_outlook||"")+'</div></div>';
+        return '<div class="card"><b>'+esc(st.company)+' ('+esc(st.symbol)+') — '+esc(st.statement_title_fa)+'</b><div class="muted" style="margin-top:3px">دوره <span class="tnum">'+esc(st.period_end)+'</span> · واحد: '+esc(st.currency_unit)+' · منبع: <span class="mono">'+esc(st.source)+'</span></div>'+
+          '<table style="margin-top:8px"><tr><th>سرفصل</th><th>دوره جاری</th><th>دوره قبل</th><th>تغییر</th></tr>'+
+          (st.rows||[]).slice(0,5).map(function(r){return '<tr><td>'+esc(r.item)+'</td><td class="tnum">'+fa(r.current_period)+'</td><td class="tnum muted">'+fa(r.prior_period)+'</td><td class="tnum '+(r.change_pct>=0?"fin-pos":"fin-neg")+'">'+(r.change_pct>=0?"+":"")+r.change_pct+'٪</td></tr>';}).join("")+
+          '</table><div style="margin-top:8px;background:var(--soft);padding:6px 10px;border-radius:6px;font-size:12px;color:var(--ink2)">'+esc(st.freight_indicators&&st.freight_indicators.freight_outlook||"")+'</div></div>';
       }).join("")+'</div>':'<div class="empty">صورت مالی استخراج نشده است.</div>';
 
     $("cmcpLogTbl").innerHTML=(d.sync_log&&d.sync_log.length)?'<table><tr><th>زمان</th><th>ابزار</th><th>منبع</th><th>وضعیت</th><th>جزئیات</th></tr>'+
-      d.sync_log.map(function(x){return '<tr><td class="mono">'+esc(x.ts.slice(11,19))+'</td><td class="mono">'+esc(x.tool)+'</td><td class="mono">'+esc(x.source)+'</td><td>'+(x.ok?'<span class="badge b-ok">موفق</span>':'<span class="badge b-bad">خطا</span>')+'</td><td>'+esc(x.summary)+'</td></tr>';}).join("")+'</table>':'<div class="empty">رویدادی ثبت نشده است.</div>';
+      d.sync_log.map(function(x){return '<tr><td class="tnum">'+esc(x.ts.slice(11,19))+'</td><td class="mono">'+esc(x.tool)+'</td><td class="mono">'+esc(x.source)+'</td><td>'+(x.ok?'<span class="st-tag b-ok">موفق</span>':'<span class="st-tag b-bad">خطا</span>')+'</td><td>'+esc(x.summary)+'</td></tr>';}).join("")+'</table>':'<div class="empty">رویدادی ثبت نشده است.</div>';
   }).catch(fail);
 
   api("/api/codal_mcp/worker_script?origin="+encodeURIComponent(window.location.origin)).then(function(r){
     $("cmcpWorkerCode").textContent=r.content||"";
   }).catch(function(){});
 };
+
 window.saveCodalMcpSettings=function(){
   api("/api/codal_mcp/settings",{
-    mode:$("cmcp_mode").value,
-    mcp_url:$("cmcp_url").value,
-    mcp_bearer_token:$("cmcp_tok").value,
-    tsetmc_live_enabled:$("cmcp_tsetmc").checked,
-    auto_sync_enabled:$("cmcp_auto").checked,
-    auto_sync_interval_s:Number($("cmcp_int").value||120),
-    tracked_symbols:$("cmcp_syms").value
-  }).then(function(){toast("پیکربندی کدال/MCP ذخیره شد");loadCodalMcp();}).catch(fail);
+    mode:$("cmcp_mode").value, mcp_url:$("cmcp_url").value, mcp_bearer_token:$("cmcp_tok").value,
+    tsetmc_live_enabled:$("cmcp_tsetmc").checked, auto_sync_enabled:$("cmcp_auto").checked,
+    auto_sync_interval_s:Number($("cmcp_int").value||120), tracked_symbols:$("cmcp_syms").value
+  }).then(function(){toast("پیکربندی کدال و بازار سرمایه ذخیره شد");loadCodalMcp();}).catch(fail);
 };
 window.testRemoteMcp=function(){
   toast("در حال آزمایش اتصال سرور MCP...");
@@ -1048,9 +1803,9 @@ window.testRemoteMcp=function(){
 window.syncCodalMcpNow=function(){
   var btn=$("cmcpSyncBtn"); btn.disabled=true; btn.textContent="در حال همگام‌سازی...";
   api("/api/codal_mcp/sync",{}).then(function(r){
-    toast("همگام‌سازی انجام شد: "+fa(r.quotes_updated)+" نماد ("+fa(r.tsetmc_live_count)+" زنده TSETMC)، "+fa(r.events_generated)+" سیگنال پیش‌بین");
+    toast("همگام‌سازی انجام شد: "+fa(r.quotes_updated)+" نماد ("+fa(r.tsetmc_live_count)+" زنده TSETMC)، "+fa(r.events_generated)+" سیگنال بار");
     loadCodalMcp();
-  }).catch(fail).finally(function(){btn.disabled=false;btn.textContent="⚡ همگام‌سازی زنده و تبدیل به سیگنال بار";});
+  }).catch(fail).finally(function(){btn.disabled=false;btn.textContent="همگام‌سازی و تبدیل به سیگنال بار";});
 };
 window.quickRunTool=function(tool,sym){
   $("cmcpToolName").value=tool; $("cmcpToolSym").value=sym; toggleStmtType(); runCodalMcpTool();
@@ -1060,9 +1815,9 @@ window.runCodalMcpTool=function(){
   var args=tool==="tsetmc_search"?{query:sym}:(tool==="alinvest_financial_statement"?{symbol:sym,statement_type:stmt}:(tool==="codal_letter"?{tracing_no:sym}:{symbol:sym}));
   var btn=$("cmcpRunToolBtn"); btn.disabled=true; btn.textContent="در حال اجرا...";
   api("/api/codal_mcp/tool",{tool:tool,arguments:args}).then(function(r){
-    $("cmcpToolOut").innerHTML='<div><b>ابزار:</b> <span class="mono">'+esc(r.tool)+'</span> · <b>منبع:</b> <span class="badge b-new">'+esc(r.source)+'</span> · <b>زمان:</b> '+fa(r.latency_ms)+'ms</div><pre style="direction:ltr;text-align:left;white-space:pre-wrap;font-size:12px;margin:8px 0 0">'+esc(JSON.stringify(r.result,null,2))+'</pre>';
+    $("cmcpToolOut").innerHTML='<div><b>ابزار:</b> <span class="mono">'+esc(r.tool)+'</span> · <b>منبع:</b> <span class="st-tag b-new">'+esc(r.source)+'</span> · <b>زمان:</b> <span class="tnum">'+fa(r.latency_ms)+'ms</span></div><pre style="direction:ltr;text-align:left;white-space:pre-wrap;font-size:12px;margin:8px 0 0">'+esc(JSON.stringify(r.result,null,2))+'</pre>';
     loadCodalMcp();
-  }).catch(fail).finally(function(){btn.disabled=false;btn.textContent="▶ اجرای ابزار";});
+  }).catch(fail).finally(function(){btn.disabled=false;btn.textContent="اجرای ابزار";});
 };
 window.downloadWorkerScript=function(){
   var txt=$("cmcpWorkerCode").textContent||"";
@@ -1074,12 +1829,269 @@ window.simulateWorkerPush=function(){
     Letters:[{TracingNo:"1299100",Symbol:"فولاد",CompanyName:"فولاد مبارکه اصفهان",Title:"گزارش فعالیت ماهانه دوره منتهی به ۱۴۰۵/۰۹/۱۵ (افزایش ۳۵٪ صادرات ورق گرم)",LetterCode:"ن-۳۰",PublishDateTime:"1405/09/18 11:20:00"}],
     monthly_reports:[{symbol:"فولاد",company:"فولاد مبارکه اصفهان",commodity_group:"ورق فولادی صادراتی",period_end:new Date().toISOString().slice(0,10),production_t:760000,sales_t:710000,export_sales_t:182000,domestic_sales_t:528000,inventory_build_t:50000,export_growth_pct:29.5,origin_hint:"اصفهان / بندرعباس",dest_hint:"ام قصر / مرسین"}]
   }).then(function(r){
-    toast("دریافت Worker ثبت شد: "+fa(r.filings_added)+" اطلاعیه، "+fa(r.monthly_added)+" گزارش ماهانه، "+fa(r.scored)+" فرصت به‌روز شد");
+    toast("دریافت Worker ثبت شد: "+fa(r.filings_added)+" اطلاعیه، "+fa(r.monthly_added)+" گزارش ماهانه");
     loadCodalMcp();
   }).catch(fail);
 };
 
-loadOverview();loadChannels();poll();
+window.setFinChartMode=function(mode,btn){
+  FIN.chartMode=mode;
+  document.querySelectorAll("#finChartSeg button").forEach(function(b){b.className=b===btn?"on":"";});
+  renderDashFinChart();
+};
+window.setFinGridTab=function(tab,btn){
+  FIN.gridTab=tab;
+  FIN.sortKey=tab==="statements"?"current_period":(tab==="monthly"?"export_sales_t":"value_irr");
+  FIN.sortDir=-1;
+  $("finStmtFilter").style.display=tab==="statements"?"inline-block":"none";
+  document.querySelectorAll("#finGridSeg button").forEach(function(b){b.className=b===btn?"on":"";});
+  renderDashFinGrid();
+};
+window.sortFinGrid=function(k){
+  if(FIN.sortKey===k)FIN.sortDir*=-1;
+  else{FIN.sortKey=k;FIN.sortDir=-1;}
+  renderDashFinGrid();
+};
+window.renderDashFinAll=function(){renderDashFinChart();renderDashFinGrid();};
+window.toggleFinAutoRefresh=function(){
+  if(FIN.timer){clearInterval(FIN.timer);FIN.timer=null;}
+  if($("finLive").checked){
+    FIN.timer=setInterval(function(){
+      if(document.getElementById("p-codal").className.indexOf("on")>=0){
+        api("/api/codal_mcp/sync",{}).then(function(){loadCodalMcp();}).catch(function(){});
+      }
+    },30000);
+    toast("به‌روزرسانی خودکار مالی هر ۳۰ ثانیه فعال شد");
+  }
+};
+window.syncDashFinNow=function(){
+  var btn=$("dashSyncBtn");btn.disabled=true;btn.textContent="در حال همگام‌سازی...";
+  api("/api/codal_mcp/sync",{}).then(function(r){
+    toast("به‌روز شد: "+fa(r.quotes_updated)+" نماد ("+fa(r.tsetmc_live_count)+" زنده TSETMC)");
+    loadCodalMcp();
+  }).catch(fail).finally(function(){btn.disabled=false;btn.textContent="همگام‌سازی زنده";});
+};
+window.refreshSingleFinItem=function(tool,sym,stmtType){
+  var args=tool==="alinvest_financial_statement"?{symbol:sym,statement_type:stmtType||"income_statement"}:{symbol:sym};
+  toast("در حال واکشی زنده "+sym+" از "+tool+"...");
+  api("/api/codal_mcp/tool",{tool:tool,arguments:args}).then(function(r){
+    toast(sym+" از طریق "+r.tool+" ("+r.source+") به‌روز شد");
+    loadCodalMcp();
+  }).catch(fail);
+};
+
+function renderDashFinChart(){
+  var d=FIN.data; if(!d){$("finChart").innerHTML='<div class="empty">در حال بارگذاری نمودار...</div>';return;}
+  var sym=$("finSym").value, mode=FIN.chartMode;
+  var W=860,H=230,padL=58,padR=24,padT=20,padB=38,pw=W-padL-padR,ph=H-padT-padB;
+
+  if(mode==="monthly"){
+    var mf=d.monthly_feed||[];
+    var chosen=sym?mf.filter(function(m){return m.symbol===sym;})[0]:null;
+    if(chosen&&chosen.history_6m&&chosen.history_6m.length){
+      var hist=chosen.history_6m;
+      var maxV=Math.max.apply(null,hist.map(function(x){return Math.max(x.production_t,x.export_sales_t+x.domestic_sales_t);}))||1;
+      var gw=pw/hist.length,bw=Math.min(34,gw*0.32);
+      var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'">';
+      for(var g=0;g<=4;g++){
+        var gy=padT+ph-(g/4)*ph,gv=Math.round((g/4)*maxV);
+        svg+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="#E6ECF3" stroke-dasharray="3,3"/>';
+        svg+='<text x="'+(padL-6)+'" y="'+(gy+4)+'" font-size="10" text-anchor="end" fill="#64748B">'+fa(Math.round(gv/1000))+'k</text>';
+      }
+      var pts=[];
+      hist.forEach(function(h,i){
+        var cx=padL+(i+0.5)*gw;
+        var hExp=(h.export_sales_t/maxV)*ph, hDom=(h.domestic_sales_t/maxV)*ph, py=padT+ph-(h.production_t/maxV)*ph;
+        pts.push(cx+","+py.toFixed(1));
+        svg+='<rect x="'+(cx-bw-2)+'" y="'+(padT+ph-hExp)+'" width="'+bw+'" height="'+hExp+'" rx="2" fill="#D97706"><title>'+esc(h.period)+' · صادرات: '+fa(h.export_sales_t)+' تن</title></rect>';
+        svg+='<rect x="'+(cx+2)+'" y="'+(padT+ph-hDom)+'" width="'+bw+'" height="'+hDom+'" rx="2" fill="#0F2942"><title>'+esc(h.period)+' · فروش داخلی: '+fa(h.domestic_sales_t)+' تن</title></rect>';
+        svg+='<text x="'+cx+'" y="'+(H-12)+'" font-size="11" text-anchor="middle" fill="#334155">'+esc(h.period)+'</text>';
+      });
+      svg+='<polyline fill="none" stroke="#15803D" stroke-width="2.2" points="'+pts.join(" ")+'"/>';
+      hist.forEach(function(h,i){
+        var cx=padL+(i+0.5)*gw, py=padT+ph-(h.production_t/maxV)*ph;
+        svg+='<circle cx="'+cx+'" cy="'+py+'" r="4" fill="#15803D"><title>'+esc(h.period)+' · تولید: '+fa(h.production_t)+' تن</title></circle>';
+      });
+      $("finChart").innerHTML=svg+'</svg>';
+      $("finChartLegend").innerHTML='<span><span class="fin-sw" style="background:#D97706"></span>فروش صادراتی (تن)</span><span><span class="fin-sw" style="background:#0F2942"></span>فروش داخلی (تن)</span><span><span class="fin-sw" style="background:#15803D"></span>تولید ماهانه (روند ۶ ماهه '+esc(chosen.symbol)+')</span><span class="sp"></span><span>مسیر: '+esc(chosen.origin_hint)+' ← '+esc(chosen.dest_hint)+'</span>';
+      return;
+    }
+    var rows=mf.slice(0,10);
+    if(!rows.length){$("finChart").innerHTML='<div class="empty">گزارش ماهانه‌ای یافت نشد.</div>';$("finChartLegend").innerHTML="";return;}
+    var maxM=Math.max.apply(null,rows.map(function(r){return Math.max(r.sales_t,r.export_sales_t+r.inventory_build_t);}))||1;
+    var gw2=pw/rows.length,bw2=Math.min(28,gw2*0.33);
+    var svg2='<svg class="chart" viewBox="0 0 '+W+' '+H+'">';
+    for(var g2=0;g2<=4;g2++){
+      var gy2=padT+ph-(g2/4)*ph,gv2=Math.round((g2/4)*maxM);
+      svg2+='<line x1="'+padL+'" y1="'+gy2+'" x2="'+(W-padR)+'" y2="'+gy2+'" stroke="#E6ECF3" stroke-dasharray="3,3"/>';
+      svg2+='<text x="'+(padL-6)+'" y="'+(gy2+4)+'" font-size="10" text-anchor="end" fill="#64748B">'+fa(Math.round(gv2/1000))+'k</text>';
+    }
+    rows.forEach(function(r,i){
+      var cx=padL+(i+0.5)*gw2, hE=(r.export_sales_t/maxM)*ph, hD=(r.domestic_sales_t/maxM)*ph;
+      svg2+='<rect x="'+(cx-bw2-1)+'" y="'+(padT+ph-hE)+'" width="'+bw2+'" height="'+hE+'" rx="2" fill="#D97706"><title>'+esc(r.symbol)+' · صادرات: '+fa(r.export_sales_t)+' تن ('+(r.export_growth_pct>=0?"+":"")+r.export_growth_pct+'٪)</title></rect>';
+      svg2+='<rect x="'+(cx+1)+'" y="'+(padT+ph-hD)+'" width="'+bw2+'" height="'+hD+'" rx="2" fill="#0F2942"><title>'+esc(r.symbol)+' · فروش داخلی: '+fa(r.domestic_sales_t)+' تن</title></rect>';
+      svg2+='<text x="'+cx+'" y="'+(H-12)+'" font-size="11" text-anchor="middle" fill="#0F2942">'+esc(r.symbol)+'</text>';
+    });
+    $("finChart").innerHTML=svg2+'</svg>';
+    $("finChartLegend").innerHTML='<span><span class="fin-sw" style="background:#D97706"></span>فروش صادراتی ماهانه (تن)</span><span><span class="fin-sw" style="background:#0F2942"></span>فروش داخلی (تن)</span><span class="sp"></span><span>برای روند ۶ ماهه یک شرکت، نماد را از فهرست بالا انتخاب کنید.</span>';
+    return;
+  }
+
+  if(mode==="statements"){
+    var stmts=(d.statements||[]).filter(function(s){return (!sym||s.symbol===sym)&&s.statement_type==="income_statement";});
+    if(!stmts.length){$("finChart").innerHTML='<div class="empty">صورت مالی برای نمودار یافت نشد.</div>';$("finChartLegend").innerHTML="";return;}
+    var items=[];
+    if(sym){
+      (stmts[0].rows||[]).forEach(function(r){
+        items.push({label:r.item.replace(/\(میلیارد ریال\)/g,"").trim().slice(0,22),curr:Math.abs(r.current_period),prev:Math.abs(r.prior_period),pct:r.change_pct});
+      });
+    }else{
+      stmts.slice(0,8).forEach(function(s){
+        var rev=s.rows&&s.rows[0]?s.rows[0].current_period:0;
+        var prev=s.rows&&s.rows[0]?s.rows[0].prior_period:0;
+        items.push({label:s.symbol,curr:Math.abs(rev),prev:Math.abs(prev),pct:s.rows&&s.rows[0]?s.rows[0].change_pct:0});
+      });
+    }
+    var maxS=Math.max.apply(null,items.map(function(x){return Math.max(x.curr,x.prev);}))||1;
+    var gw3=pw/items.length,bw3=Math.min(28,gw3*0.33);
+    var svg3='<svg class="chart" viewBox="0 0 '+W+' '+H+'">';
+    for(var g3=0;g3<=4;g3++){
+      var gy3=padT+ph-(g3/4)*ph,gv3=Math.round((g3/4)*maxS);
+      svg3+='<line x1="'+padL+'" y1="'+gy3+'" x2="'+(W-padR)+'" y2="'+gy3+'" stroke="#E6ECF3" stroke-dasharray="3,3"/>';
+      svg3+='<text x="'+(padL-6)+'" y="'+(gy3+4)+'" font-size="10" text-anchor="end" fill="#64748B">'+fa(Math.round(gv3/1000))+'T</text>';
+    }
+    items.forEach(function(it,i){
+      var cx=padL+(i+0.5)*gw3, hC=(it.curr/maxS)*ph, hP=(it.prev/maxS)*ph;
+      svg3+='<rect x="'+(cx-bw3-1)+'" y="'+(padT+ph-hC)+'" width="'+bw3+'" height="'+hC+'" rx="2" fill="#0F2942"><title>'+esc(it.label)+' · دوره جاری: '+fa(it.curr)+' میلیارد ریال</title></rect>';
+      svg3+='<rect x="'+(cx+1)+'" y="'+(padT+ph-hP)+'" width="'+bw3+'" height="'+hP+'" rx="2" fill="#94A3B8"><title>'+esc(it.label)+' · دوره قبل: '+fa(it.prev)+' میلیارد ریال</title></rect>';
+      svg3+='<text x="'+cx+'" y="'+(H-12)+'" font-size="10" text-anchor="middle" fill="#334155">'+esc(it.label)+'</text>';
+    });
+    $("finChart").innerHTML=svg3+'</svg>';
+    $("finChartLegend").innerHTML='<span><span class="fin-sw" style="background:#0F2942"></span>دوره جاری (میلیارد ریال)</span><span><span class="fin-sw" style="background:#94A3B8"></span>دوره مشابه قبل</span><span class="sp"></span><span>موتور Alilnvest-Codal</span>';
+    return;
+  }
+
+  var qs=(d.quotes||[]).filter(function(q){return !sym||q.symbol===sym;}).slice(0,10);
+  if(!qs.length){$("finChart").innerHTML='<div class="empty">داده‌ای برای بازار سرمایه نیست.</div>';$("finChartLegend").innerHTML="";return;}
+  var maxAbs=Math.max(3,Math.max.apply(null,qs.map(function(q){return Math.abs(q.change_pct||0);})));
+  var midY=padT+ph/2, gw4=pw/qs.length, bw4=Math.min(36,gw4*0.48);
+  var svg4='<svg class="chart" viewBox="0 0 '+W+' '+H+'">';
+  svg4+='<line x1="'+padL+'" y1="'+midY+'" x2="'+(W-padR)+'" y2="'+midY+'" stroke="#94A3B8" stroke-width="1.2"/>';
+  svg4+='<text x="'+(padL-6)+'" y="'+(padT+6)+'" font-size="10" text-anchor="end" fill="#15803D">+'+maxAbs.toFixed(1)+'%</text>';
+  svg4+='<text x="'+(padL-6)+'" y="'+(midY+4)+'" font-size="10" text-anchor="end" fill="#64748B">0%</text>';
+  svg4+='<text x="'+(padL-6)+'" y="'+(padT+ph)+'" font-size="10" text-anchor="end" fill="#B91C1C">-'+maxAbs.toFixed(1)+'%</text>';
+  qs.forEach(function(q,i){
+    var cx=padL+(i+0.5)*gw4, bh=(Math.abs(q.change_pct)/maxAbs)*(ph/2-6);
+    var by=q.change_pct>=0?(midY-bh):midY, col=q.change_pct>=0?"#15803D":"#B91C1C";
+    svg4+='<rect x="'+(cx-bw4/2)+'" y="'+by+'" width="'+bw4+'" height="'+Math.max(2,bh)+'" rx="2" fill="'+col+'"><title>'+esc(q.symbol)+' ('+esc(q.source)+'): پایانی '+fa(q.close_price)+' · تغییر '+q.change_pct+'٪</title></rect>';
+    svg4+='<text x="'+cx+'" y="'+(H-12)+'" font-size="11" text-anchor="middle" fill="#0F2942">'+esc(q.symbol)+'</text>';
+  });
+  $("finChart").innerHTML=svg4+'</svg>';
+  $("finChartLegend").innerHTML='<span><span class="fin-sw" style="background:#15803D"></span>بازدهی مثبت روزانه (٪)</span><span><span class="fin-sw" style="background:#B91C1C"></span>افت قیمت روزانه (٪)</span><span class="sp"></span><span>TSETMC &amp; iran-bourse-mcp</span>';
+}
+
+function renderDashFinGrid(){
+  var d=FIN.data; if(!d)return;
+  var qStr=($("finQ").value||"").trim().toLowerCase(), sym=$("finSym").value, tab=FIN.gridTab;
+  var arrow=function(k){return FIN.sortKey===k?(FIN.sortDir<0?" ▼":" ▲"):"";};
+
+  if(tab==="statements"){
+    var stFilter=$("finStmtFilter").value;
+    var rows=[];
+    (d.statements||[]).forEach(function(st){
+      if(sym&&st.symbol!==sym)return;
+      if(stFilter&&st.statement_type!==stFilter)return;
+      (st.rows||[]).forEach(function(r){
+        var hay=(st.symbol+" "+st.company+" "+st.statement_title_fa+" "+r.item).toLowerCase();
+        if(qStr&&hay.indexOf(qStr)<0)return;
+        rows.push({
+          symbol:st.symbol,company:st.company,statement_type:st.statement_type,title_fa:st.statement_title_fa,
+          period_end:st.period_end,item:r.item,current_period:r.current_period,prior_period:r.prior_period,
+          change_pct:r.change_pct,export_share:st.freight_indicators?st.freight_indicators.export_revenue_share_pct:0,
+          source:st.source
+        });
+      });
+    });
+    rows.sort(function(a,b){
+      var va=a[FIN.sortKey],vb=b[FIN.sortKey];
+      if(typeof va==="number"&&typeof vb==="number")return (va-vb)*FIN.sortDir;
+      return String(va||"").localeCompare(String(vb||""))*FIN.sortDir;
+    });
+    $("finGridTbl").innerHTML=rows.length?'<table><thead><tr>'+
+      '<th class="sort" onclick="sortFinGrid(\'symbol\')">نماد / شرکت'+arrow("symbol")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'title_fa\')">صورت مالی'+arrow("title_fa")+'</th>'+
+      '<th>دوره</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'item\')">سرفصل مالی'+arrow("item")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'current_period\')">دوره جاری (م.ریال)'+arrow("current_period")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'prior_period\')">دوره قبل'+arrow("prior_period")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'change_pct\')">تغییر ٪'+arrow("change_pct")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'export_share\')">سهم صادرات'+arrow("export_share")+'</th>'+
+      '<th>واکشی</th>'+
+      '</tr></thead><tbody>'+rows.slice(0,80).map(function(r){
+        var chCls=r.change_pct>=0?"fin-pos":"fin-neg";
+        return '<tr><td><b>'+esc(r.symbol)+'</b><div class="muted">'+esc(r.company)+'</div></td><td>'+esc(r.title_fa)+'</td><td class="tnum">'+esc(r.period_end)+'</td><td>'+esc(r.item)+'</td><td class="tnum"><b>'+fa(r.current_period)+'</b></td><td class="tnum muted">'+fa(r.prior_period)+'</td><td class="tnum '+chCls+'">'+(r.change_pct>=0?"+":"")+r.change_pct+'٪</td><td class="tnum">'+fa(r.export_share)+'٪</td><td><button class="btn-s" onclick="refreshSingleFinItem(\'alinvest_financial_statement\',\''+esc(r.symbol)+'\',\''+esc(r.statement_type)+'\')">⟳</button></td></tr>';
+      }).join("")+'</tbody></table>':'<div class="empty">ردیفی با این فیلتر یافت نشد.</div>';
+    return;
+  }
+
+  if(tab==="monthly"){
+    var mRows=(d.monthly_feed||[]).filter(function(m){
+      if(sym&&m.symbol!==sym)return false;
+      var hay=(m.symbol+" "+m.company+" "+m.commodity_group+" "+m.origin_hint+" "+m.dest_hint).toLowerCase();
+      return !qStr||hay.indexOf(qStr)>=0;
+    });
+    mRows.sort(function(a,b){
+      var va=a[FIN.sortKey],vb=b[FIN.sortKey];
+      if(typeof va==="number"&&typeof vb==="number")return (va-vb)*FIN.sortDir;
+      return String(va||"").localeCompare(String(vb||""))*FIN.sortDir;
+    });
+    $("finGridTbl").innerHTML=mRows.length?'<table><thead><tr>'+
+      '<th class="sort" onclick="sortFinGrid(\'symbol\')">نماد / شرکت'+arrow("symbol")+'</th>'+
+      '<th>کالا و کریدور حمل</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'production_t\')">تولید (تن)'+arrow("production_t")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'sales_t\')">فروش کل (تن)'+arrow("sales_t")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'export_sales_t\')">فروش صادراتی (تن)'+arrow("export_sales_t")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'export_growth_pct\')">رشد صادرات'+arrow("export_growth_pct")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'inventory_build_t\')">انباشت موجودی'+arrow("inventory_build_t")+'</th>'+
+      '<th class="sort" onclick="sortFinGrid(\'revenue_bn_irr\')">درآمد (م.ریال)'+arrow("revenue_bn_irr")+'</th>'+
+      '<th>واکشی</th>'+
+      '</tr></thead><tbody>'+mRows.map(function(m){
+        var gCls=m.export_growth_pct>=0?"fin-pos":"fin-neg";
+        return '<tr><td><b>'+esc(m.symbol)+'</b><div class="muted">'+esc(m.company)+'</div></td><td class="muted">'+esc(m.commodity_group)+'<br>'+esc(m.origin_hint)+' ← '+esc(m.dest_hint)+'</td><td class="tnum">'+fa(m.production_t)+'</td><td class="tnum">'+fa(m.sales_t)+'</td><td class="tnum"><b>'+fa(m.export_sales_t)+'</b></td><td class="tnum '+gCls+'">'+(m.export_growth_pct>=0?"+":"")+m.export_growth_pct+'٪</td><td class="tnum">'+fa(m.inventory_build_t)+'</td><td class="tnum">'+fa(m.revenue_bn_irr)+'</td><td><button class="btn-s" onclick="refreshSingleFinItem(\'monthly_activity\',\''+esc(m.symbol)+'\')">⟳</button></td></tr>';
+      }).join("")+'</tbody></table>':'<div class="empty">گزارش ماهانه‌ای یافت نشد.</div>';
+    return;
+  }
+
+  var qRows=(d.quotes||[]).filter(function(q){
+    if(sym&&q.symbol!==sym)return false;
+    var hay=(q.symbol+" "+q.company_name+" "+q.market).toLowerCase();
+    return !qStr||hay.indexOf(qStr)>=0;
+  });
+  qRows.sort(function(a,b){
+    var va=a[FIN.sortKey],vb=b[FIN.sortKey];
+    if(typeof va==="number"&&typeof vb==="number")return (va-vb)*FIN.sortDir;
+    return String(va||"").localeCompare(String(vb||""))*FIN.sortDir;
+  });
+  $("finGridTbl").innerHTML=qRows.length?'<table><thead><tr>'+
+    '<th class="sort" onclick="sortFinGrid(\'symbol\')">نماد / شرکت'+arrow("symbol")+'</th>'+
+    '<th>بازار · وضعیت</th>'+
+    '<th class="sort" onclick="sortFinGrid(\'last_price\')">آخرین معامله'+arrow("last_price")+'</th>'+
+    '<th class="sort" onclick="sortFinGrid(\'close_price\')">قیمت پایانی'+arrow("close_price")+'</th>'+
+    '<th class="sort" onclick="sortFinGrid(\'yesterday_price\')">دیروز'+arrow("yesterday_price")+'</th>'+
+    '<th class="sort" onclick="sortFinGrid(\'change_pct\')">تغییر ٪'+arrow("change_pct")+'</th>'+
+    '<th class="sort" onclick="sortFinGrid(\'volume\')">حجم (میلیون)'+arrow("volume")+'</th>'+
+    '<th class="sort" onclick="sortFinGrid(\'value_irr\')">ارزش معاملات (م.ریال)'+arrow("value_irr")+'</th>'+
+    '<th>منبع</th>'+
+    '<th>واکشی</th>'+
+    '</tr></thead><tbody>'+qRows.map(function(q){
+      var cCls=q.change_pct>=0?"fin-pos":"fin-neg";
+      return '<tr><td><b>'+esc(q.symbol)+'</b><div class="muted">'+esc(q.company_name)+'</div></td><td class="muted">'+esc(q.market)+' · '+esc(q.state)+'</td><td class="tnum">'+fa(q.last_price)+'</td><td class="tnum"><b>'+fa(q.close_price)+'</b></td><td class="tnum muted">'+fa(q.yesterday_price)+'</td><td class="tnum '+cCls+'">'+(q.change_pct>=0?"+":"")+Number(q.change_pct).toFixed(2)+'٪</td><td class="tnum">'+fa(Math.round(q.volume/1e6))+'M</td><td class="tnum">'+fa(Math.round(q.value_irr/1e9))+'</td><td class="muted">'+esc(q.source==="tsetmc_live"?"TSETMC زنده":"شبیه‌سازی MCP")+'</td><td><button class="btn-s" onclick="refreshSingleFinItem(\'tsetmc_symbol\',\''+esc(q.symbol)+'\')">⟳</button></td></tr>';
+    }).join("")+'</tbody></table>':'<div class="empty">نمادی یافت نشد.</div>';
+}
+
+loadOverview();
+loadChannels();
+poll();
 })();
 </script>
 </body>

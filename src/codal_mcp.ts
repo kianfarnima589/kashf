@@ -91,6 +91,7 @@ export interface MonthlyActivityFeedItem {
   export_growth_pct: number;
   origin_hint: string;
   dest_hint: string;
+  history_6m?: Array<{ period: string; production_t: number; export_sales_t: number; domestic_sales_t: number; revenue_bn_irr: number }>;
   fetched_at: string;
   source: 'remote_mcp' | 'worker_push' | 'alinvest_sim';
 }
@@ -407,6 +408,7 @@ export class CodalMcpService {
       this.buildMonthlyReportForProfile(p, 0, 'alinvest_sim');
       this.buildStatementForProfile(p, 'income_statement', 'alinvest_sim');
       this.buildStatementForProfile(p, 'balance_sheet', 'alinvest_sim');
+      this.buildStatementForProfile(p, 'cash_flow', 'alinvest_sim');
     }
 
     // Seed initial Codal filings matching realistic Iranian industrial disclosures
@@ -529,12 +531,25 @@ export class CodalMcpService {
     const growthPct = Math.round(((exportT - prior3mAvg) / Math.max(1, prior3mAvg)) * 1000) / 10;
     const revBn = Math.round(p.base_revenue_bn * (salesT / Math.max(1, p.base_export_t + (p.base_prod_t - p.base_export_t) * 0.75)));
 
+    const jalaliMonths = ['تیر ۱۴۰۵', 'مرداد ۱۴۰۵', 'شهریور ۱۴۰۵', 'مهر ۱۴۰۵', 'آبان ۱۴۰۵', 'آذر ۱۴۰۵'];
+    const history6m = jalaliMonths.map((period, idx) => {
+      if (idx === jalaliMonths.length - 1) {
+        return { period, production_t: prod, export_sales_t: exportT, domestic_sales_t: domesticT, revenue_bn_irr: revBn };
+      }
+      const rH = deterministicRand(`${p.symbol}|hist|${idx}`);
+      const hProd = Math.round(p.base_prod_t * (0.88 + rH * 0.18));
+      const hExp = Math.round(p.base_export_t * (0.82 + rH * 0.25));
+      const hDom = Math.max(0, Math.round((hProd - hExp) * (0.7 + rH * 0.14)));
+      const hRev = Math.round(p.base_revenue_bn * ((hExp + hDom) / Math.max(1, p.base_prod_t * 0.8)));
+      return { period, production_t: hProd, export_sales_t: hExp, domestic_sales_t: hDom, revenue_bn_irr: hRev };
+    });
+
     const item: MonthlyActivityFeedItem = {
       id: `${p.symbol}:${new Date().toISOString().slice(0, 7)}`,
       symbol: p.symbol,
       company: p.company,
       commodity_group: p.commodity,
-      period_label: 'آبان / آذر ۱۴۰۵ (۱ ماهه)',
+      period_label: 'آذر ۱۴۰۵ (۱ ماهه)',
       period_end: new Date().toISOString().slice(0, 10),
       production_t: prod,
       sales_t: salesT,
@@ -546,6 +561,7 @@ export class CodalMcpService {
       export_growth_pct: growthPct,
       origin_hint: p.origin_hint,
       dest_hint: p.dest_hint,
+      history_6m: history6m,
       fetched_at: utcIsoNow(),
       source,
     };
