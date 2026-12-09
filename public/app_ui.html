@@ -89,6 +89,7 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
     <a data-p="posts">🔎 <span>جستجوی پست‌ها</span></a>
     <a data-p="freight">🚚 <span>آگهی‌های بار</span></a>
     <a data-p="sources">🌐 <span>منابع و ورود داده</span></a>
+    <a data-p="codal">🏛️ <span>کدال و بورس (MCP)</span></a>
     <a data-p="alerts">🔔 <span>هوشدار و اعلان‌ها</span></a>
     <a data-p="analytics">📐 <span>ارزیابی و پیشرو بودن</span></a>
     <a data-p="export">📥 <span>خروجی Excel</span></a>
@@ -249,13 +250,14 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
       <div class="toolbar">
         <label class="muted">مدل:</label>
         <select id="aiChatModel"></select>
-        <label class="muted"><input type="checkbox" id="aiCtx" checked> همراه با آمار فعلی سامانه</label>
+        <label class="muted"><input type="checkbox" id="aiCtx" checked> آمار سامانه</label>
+        <label class="muted"><input type="checkbox" id="aiUseTools" checked> ابزارهای کدال/بورس (MCP)</label>
         <span class="sp"></span>
         <button onclick="clearAiChat()">پاک‌کردن</button>
       </div>
-      <div class="ai-chat" id="aiChatLog"><div class="empty">پرسشی درباره آگهی‌های بار، مسیرهای صادراتی یا فرصت‌های باز بپرسید.</div></div>
+      <div class="ai-chat" id="aiChatLog"><div class="empty">پرسشی درباره آگهی‌های بار، صورت‌های مالی کدال یا وضعیت نمادهای بورس بپرسید.</div></div>
       <div class="toolbar" style="margin-bottom:0">
-        <input id="aiChatInput" style="flex:1" placeholder="مثلاً: برترین فرصت‌های صادراتی امروز را خلاصه کن..." onkeydown="if(event.key==='Enter')sendAiChat()">
+        <input id="aiChatInput" style="flex:1" placeholder="مثلاً: گزارش فعالیت ماهانه و صورت سود و زیان فولاد را بررسی کن و فرصت حمل بده..." onkeydown="if(event.key==='Enter')sendAiChat()">
         <button class="btn-p" id="aiChatBtn" onclick="sendAiChat()">ارسال</button>
       </div>
     </div>
@@ -456,6 +458,105 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
     <div class="tbl" id="ltTbl"></div>
   </div>
 </section>
+
+<!-- CODAL, TSETMC & MCP INTEGRATION -->
+<section class="page" id="p-codal">
+  <div id="cmcpBanner" class="note">در حال بارگذاری سرویس یکپارچه کدال و بازار سرمایه (<span class="mono">Alilnvest-Codal</span> + <span class="mono">iran-bourse-mcp</span> + <span class="mono">TSETMC Live</span>)...</div>
+  <div class="box">
+    <div class="toolbar">
+      <h3 style="margin:0">پیکربندی و همگام‌سازی لحظه‌ای بازار سرمایه</h3>
+      <span class="sp"></span>
+      <button class="btn-o" id="cmcpSyncBtn" onclick="syncCodalMcpNow()">⚡ همگام‌سازی زنده و تبدیل به سیگنال بار</button>
+      <button onclick="testRemoteMcp()">🔌 تست سرور MCP</button>
+      <button class="btn-p" onclick="saveCodalMcpSettings()">💾 ذخیره پیکربندی</button>
+    </div>
+    <div class="form">
+      <label>حالت اجرا (Mode)</label>
+      <select id="cmcp_mode">
+        <option value="hybrid_live">ترکیبی زنده (TSETMC زنده + شبیه‌سازی/MCP کدال)</option>
+        <option value="remote_mcp">فقط سرور راه دور iran-bourse-mcp</option>
+        <option value="simulation">شبیه‌سازی کامل آفلاین (Alilnvest + MCP)</option>
+      </select>
+      <label>آدرس سرور iran-bourse-mcp (اختیاری)</label>
+      <input id="cmcp_url" class="mono" placeholder="https://mcp.yourdomain.ir/mcp">
+      <div class="hint">در صورت استقرار iran-bourse-mcp روی سرور داخل ایران، آدرس HTTPS آن را وارد کنید (دسترسی به شبکه داخلی مسدود است).</div>
+      <label>توکن Bearer سرور MCP (اختیاری)</label>
+      <input id="cmcp_tok" type="password" class="mono" placeholder="در پاسخ API به صورت *** مخفی می‌ماند">
+      <label>دریافت زنده قیمت از TSETMC</label><input type="checkbox" id="cmcp_tsetmc">
+      <label>همگام‌سازی خودکار پس‌زمینه</label>
+      <div class="toolbar" style="margin:0"><input type="checkbox" id="cmcp_auto"> هر <input id="cmcp_int" type="number" min="30" max="3600" style="width:85px"> ثانیه</div>
+      <label>نمادهای صادراتی رصدشده</label>
+      <input id="cmcp_syms" placeholder="فولاد، فملی، نوری، زاگرس، شپدیس، شگویا، مارون، کچاد">
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="box">
+      <div class="toolbar">
+        <h3 style="margin:0">تابلوی زنده نمادهای بارآور (TSETMC / Market Watch)</h3>
+        <span class="sp"></span>
+        <span class="muted" id="cmcpSyncTime"></span>
+      </div>
+      <div class="tbl" id="cmcpQuotesTbl" style="max-height:340px"></div>
+    </div>
+    <div class="box">
+      <h3>اجرای مستقیم ابزارهای <span class="mono">iran-bourse-mcp</span> و <span class="mono">Alilnvest-Codal</span></h3>
+      <div class="toolbar">
+        <select id="cmcpToolName" onchange="toggleStmtType()">
+          <option value="monthly_activity">monthly_activity (فعالیت ماهانه و صادرات)</option>
+          <option value="alinvest_financial_statement">alinvest_financial_statement (صورت مالی Alilnvest)</option>
+          <option value="codal_filings">codal_filings (جستجوی اطلاعیه‌های کدال)</option>
+          <option value="codal_letter">codal_letter (متن و جدول اطلاعیه)</option>
+          <option value="codal_company">codal_company (مشخصات ناشر و کریدور)</option>
+          <option value="tsetmc_search">tsetmc_search (جستجوی زنده TSETMC)</option>
+          <option value="tsetmc_symbol">tsetmc_symbol (قیمت زنده نماد)</option>
+          <option value="market_watch">market_watch (رصد کل سبد)</option>
+        </select>
+        <input id="cmcpToolSym" value="فولاد" placeholder="نماد یا کد..." style="width:120px">
+        <select id="cmcpStmtType" style="display:none">
+          <option value="income_statement">صورت سود و زیان</option>
+          <option value="balance_sheet">ترازنامه</option>
+          <option value="cash_flow">جریان وجوه نقد</option>
+        </select>
+        <button class="btn-p" id="cmcpRunToolBtn" onclick="runCodalMcpTool()">▶ اجرای ابزار</button>
+      </div>
+      <div id="cmcpToolOut" class="ai-res" style="max-height:280px;overflow:auto"><span class="muted">یک ابزار و نماد را انتخاب کرده و دکمه اجرا را بزنید.</span></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="box">
+      <h3>گزارش فعالیت ماهانه و صادرات شرکت‌ها (<span class="mono">monthly_activity</span>)</h3>
+      <div class="tbl" id="cmcpMonthlyTbl" style="max-height:300px"></div>
+    </div>
+    <div class="box">
+      <h3>آخرین اطلاعیه‌های کدال کشف‌بار</h3>
+      <div class="tbl" id="cmcpFilingsTbl" style="max-height:300px"></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>صورت‌های مالی استخراج‌شده (<span class="mono">Alilnvest-Codal</span> DataFrame Engine)</h3>
+    <div id="cmcpStmtsBox"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="box">
+      <div class="toolbar">
+        <h3 style="margin:0">اسکریپت آماده Worker ایران (<span class="mono">Alilnvest-Codal</span>)</h3>
+        <span class="sp"></span>
+        <button onclick="downloadWorkerScript()">⬇ دانلود codal_collector.py</button>
+        <button class="btn-o" onclick="simulateWorkerPush()">🧪 تست دریافت Push از Worker</button>
+      </div>
+      <p class="muted" style="margin-top:0">این اسکریپت روی سرور داخل ایران اجرا می‌شود و اطلاعیه‌های کدال را با احراز هویت <span class="mono">X-Worker-Key</span> (<span class="mono">WORKER_INGEST_KEY</span>) به مسیر <span class="mono">POST /api/worker/push</span> ارسال می‌کند.</p>
+      <pre id="cmcpWorkerCode" class="log" style="height:210px;direction:ltr;text-align:left"></pre>
+    </div>
+    <div class="box">
+      <h3>رخدادهای همگام‌سازی و فراخوانی ابزارها</h3>
+      <div class="tbl" id="cmcpLogTbl" style="max-height:270px"></div>
+    </div>
+  </div>
+</section>
 </main>
 </div>
 
@@ -474,7 +575,7 @@ button:hover{border-color:var(--navy2)}button:disabled{opacity:.45;cursor:not-al
 (function(){
 var TOKEN="__TOKEN__", REVIEW="__REVIEW__";
 var S={channels:[],logAfter:0,running:false,lastRun:null,ppage:1,fpage:1,settings:null,goldDocs:[]};
-var TITLES={dash:"داشبورد",opps:"فرصت‌ها و پیش‌بینی",channels:"کانال‌ها",run:"اجرای استخراج",posts:"جستجوی پست‌ها",freight:"آگهی‌های بار",sources:"منابع و ورود داده",alerts:"هوشدار و اعلان‌ها",analytics:"ارزیابی و پیشرو بودن",export:"خروجی Excel",settings:"تنظیمات",ai:"هوش مصنوعی"};
+var TITLES={dash:"داشبورد",opps:"فرصت‌ها و پیش‌بینی",channels:"کانال‌ها",run:"اجرای استخراج",posts:"جستجوی پست‌ها",freight:"آگهی‌های بار",sources:"منابع و ورود داده",codal:"کدال و بورس (MCP)",alerts:"هوشدار و اعلان‌ها",analytics:"ارزیابی و پیشرو بودن",export:"خروجی Excel",settings:"تنظیمات",ai:"هوش مصنوعی"};
 function $(id){return document.getElementById(id);}
 function esc(x){return (x===null||x===undefined?"":String(x)).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function fa(n){if(n===null||n===undefined||n==="")return "—";var v=Number(n);return isNaN(v)?esc(n):v.toLocaleString("fa-IR");}
@@ -496,7 +597,7 @@ function show(p){
   $("ptitle").textContent=TITLES[p]||"";
   if(p==="dash")loadOverview(); if(p==="opps"){loadOpps();loadForecasts();} if(p==="channels")loadChannels(); if(p==="run")loadRunDetail();
   if(p==="posts"){fillChannelSelect();loadPosts(1);} if(p==="freight")loadFreight(1);
-  if(p==="sources")loadSources(); if(p==="alerts")loadAlerts(); if(p==="analytics")loadAnalytics();
+  if(p==="sources")loadSources(); if(p==="codal")loadCodalMcp(); if(p==="alerts")loadAlerts(); if(p==="analytics")loadAnalytics();
   if(p==="export")loadExports(); if(p==="settings")loadSettings(); if(p==="ai")loadAiModels();
 }
 document.querySelectorAll("#nav a[data-p]").forEach(function(a){a.addEventListener("click",function(){show(a.getAttribute("data-p"));});});
@@ -714,14 +815,15 @@ window.clearAiChat=function(){AI.chat=[];renderAiChat();};
 window.sendAiChat=function(){
   var inp=$("aiChatInput"), txt=inp.value.trim();
   if(!txt)return;
-  var model=$("aiChatModel").value, ctx=$("aiCtx").checked;
+  var model=$("aiChatModel").value, ctx=$("aiCtx").checked, useTools=$("aiUseTools")&&$("aiUseTools").checked;
   AI.chat.push({role:"user",content:txt});
   inp.value="";
   renderAiChat();
   var btn=$("aiChatBtn"); btn.disabled=true; btn.textContent="...";
   var payloadMsgs=AI.chat.slice(-12).map(function(m){return {role:m.role,content:m.content};});
-  api("/api/ai/chat",{model:model,messages:payloadMsgs,include_context:ctx}).then(function(r){
-    var meta=r.model+" · "+Math.round((r.latencyMs||0)/100)/10+"s"+(r.usage&&r.usage.total_tokens?" · "+fa(r.usage.total_tokens)+" توکن":"");
+  api("/api/ai/chat",{model:model,messages:payloadMsgs,include_context:ctx,use_tools:useTools}).then(function(r){
+    var tInfo=(r.tool_trace&&r.tool_trace.length)?" · ابزارها: "+r.tool_trace.map(function(t){return t.tool+"["+t.source+"]";}).join("، "):"";
+    var meta=r.model+" · "+Math.round((r.latencyMs||0)/100)/10+"s"+tInfo+(r.usage&&r.usage.total_tokens?" · "+fa(r.usage.total_tokens)+" توکن":"");
     AI.chat.push({role:"assistant",content:r.content||"پاسخی دریافت نشد.",meta:meta});
     renderAiChat();
   }).catch(function(e){
@@ -869,6 +971,111 @@ window.runLeadTime=function(){
         var vb=x.verdict==="leading"?'<span class="badge b-ok">پیشرو (Leading)</span>':(x.verdict==="not_shown"?'<span class="badge b-bad">اثبات نشد</span>':'<span class="badge b-warn">داده ناکافی</span>');
         return '<tr><td class="mono"><b>'+esc(x.event_type)+'</b></td><td>'+fa(x.n_evaluable)+'</td><td>'+fa(x.n_entities)+'</td><td>'+(x.hit_rate*100).toFixed(1)+'٪</td><td>'+(x.base_rate*100).toFixed(1)+'٪</td><td><b>'+Number(x.lift).toFixed(2)+'×</b></td><td>'+(x.lead_median!==null?fa(x.lead_median)+" ("+fa(x.lead_p25)+"–"+fa(x.lead_p75)+")":"—")+'</td><td class="mono">'+Number(x.p).toExponential(2)+'</td><td class="mono">'+Number(x.q).toExponential(2)+'</td><td>'+vb+'</td></tr>';
       }).join("")+'</table>';
+  }).catch(fail);
+};
+
+/* Codal, TSETMC & MCP Real-Time Integration */
+function safeHref(u){var s=String(u||"").trim();return /^https?:\/\//i.test(s)?s:"#";}
+window.toggleStmtType=function(){
+  $("cmcpStmtType").style.display=$("cmcpToolName").value==="alinvest_financial_statement"?"inline-block":"none";
+};
+window.loadCodalMcp=function(){
+  api("/api/codal_mcp/state").then(function(d){
+    var s=d.settings||{};
+    $("cmcp_mode").value=s.mode||"hybrid_live";
+    $("cmcp_url").value=s.mcp_url||"";
+    $("cmcp_tok").value=s.mcp_bearer_token||"";
+    $("cmcp_tsetmc").checked=!!s.tsetmc_live_enabled;
+    $("cmcp_auto").checked=!!s.auto_sync_enabled;
+    $("cmcp_int").value=s.auto_sync_interval_s||120;
+    $("cmcp_syms").value=(s.tracked_symbols||[]).join("، ");
+    $("cmcpSyncTime").textContent=d.last_sync_at?("آخرین همگام‌سازی: "+d.last_sync_at):"";
+    $("cmcpBanner").innerHTML='<b>وضعیت یکپارچه‌سازی بازار سرمایه:</b> حالت <span class="badge b-new">'+esc(s.mode)+'</span> · نمادهای رصدشده: '+fa((s.tracked_symbols||[]).length)+' · اطلاعیه‌ها: '+fa((d.filings||[]).length)+' · صورت‌های مالی: '+fa((d.statements||[]).length)+(s.auto_sync_enabled?' · <span class="badge b-ok">همگام‌سازی خودکار فعال</span>':' · <span class="badge">همگام‌سازی خودکار خاموش</span>');
+
+    $("cmcpQuotesTbl").innerHTML=(d.quotes&&d.quotes.length)?'<table><tr><th>نماد</th><th>پایانی</th><th>تغییر</th><th>حجم</th><th>منبع</th><th>ابزار سریع</th></tr>'+
+      d.quotes.map(function(q){
+        var chCls=q.change_pct>0?"b-ok":(q.change_pct<0?"b-bad":"");
+        var srcBadge=q.source==="tsetmc_live"?'<span class="badge b-ok">TSETMC زنده</span>':'<span class="badge">شبیه‌سازی</span>';
+        return '<tr><td><b>'+esc(q.symbol)+'</b><div class="muted">'+esc(q.company_name)+'</div></td><td class="mono">'+fa(q.close_price)+'</td><td><span class="badge '+chCls+'">'+(q.change_pct>=0?"+":"")+Number(q.change_pct).toFixed(2)+'٪</span></td><td class="mono">'+fa(Math.round(q.volume/1e6))+'M</td><td>'+srcBadge+'</td><td><button class="btn-s" onclick="quickRunTool(\'alinvest_financial_statement\',\''+esc(q.symbol)+'\')">صورت مالی</button> <button class="btn-s" onclick="quickRunTool(\'monthly_activity\',\''+esc(q.symbol)+'\')">ماهانه</button></td></tr>';
+      }).join("")+'</table>':'<div class="empty">داده‌ای یافت نشد.</div>';
+
+    $("cmcpMonthlyTbl").innerHTML=(d.monthly_feed&&d.monthly_feed.length)?'<table><tr><th>نماد / شرکت</th><th>کالا و مسیر</th><th>تولید (تن)</th><th>صادرات (تن)</th><th>رشد صادرات</th><th>انباشت</th></tr>'+
+      d.monthly_feed.map(function(m){
+        var gCls=m.export_growth_pct>=15?"b-ok":(m.export_growth_pct<0?"b-bad":"");
+        return '<tr><td><b>'+esc(m.symbol)+'</b><div class="muted">'+esc(m.company)+'</div></td><td class="muted">'+esc(m.commodity_group)+'<br>'+esc(m.origin_hint)+' ← '+esc(m.dest_hint)+'</td><td class="mono">'+fa(m.production_t)+'</td><td class="mono"><b>'+fa(m.export_sales_t)+'</b></td><td><span class="badge '+gCls+'">'+(m.export_growth_pct>=0?"+":"")+m.export_growth_pct+'٪</span></td><td class="mono">'+fa(m.inventory_build_t)+'</td></tr>';
+      }).join("")+'</table>':'<div class="empty">گزارش ماهانه‌ای ثبت نشده است.</div>';
+
+    $("cmcpFilingsTbl").innerHTML=(d.filings&&d.filings.length)?'<table><tr><th>نماد</th><th>عنوان اطلاعیه و نشانه بار</th><th>کد</th><th>منبع</th></tr>'+
+      d.filings.map(function(f){
+        var rel=f.freight_relevance==="high"?'<span class="badge b-fr">مرتبط بالا</span>':'<span class="badge">متوسط</span>';
+        return '<tr><td><b>'+esc(f.symbol)+'</b><div class="muted mono">'+esc(f.published_at.slice(0,10))+'</div></td><td><a href="'+esc(safeHref(f.url))+'" target="_blank" rel="noopener">'+esc(f.title)+'</a><div class="muted">'+esc(f.freight_hint)+'</div></td><td><span class="badge">'+esc(f.letter_code)+'</span> '+rel+'</td><td class="mono">'+esc(f.source)+'</td></tr>';
+      }).join("")+'</table>':'<div class="empty">اطلاعیه‌ای موجود نیست.</div>';
+
+    $("cmcpStmtsBox").innerHTML=(d.statements&&d.statements.length)?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:12px">'+
+      d.statements.slice(0,6).map(function(st){
+        return '<div class="card"><b>'+esc(st.company)+' ('+esc(st.symbol)+') — '+esc(st.statement_title_fa)+'</b><div class="muted">دوره '+esc(st.period_end)+' · واحد: '+esc(st.currency_unit)+' · منبع: <span class="mono">'+esc(st.source)+'</span></div>'+
+          '<table style="margin-top:6px"><tr><th>سرفصل</th><th>دوره جاری</th><th>دوره قبل</th><th>تغییر</th></tr>'+
+          (st.rows||[]).slice(0,5).map(function(r){return '<tr><td>'+esc(r.item)+'</td><td class="mono">'+fa(r.current_period)+'</td><td class="mono">'+fa(r.prior_period)+'</td><td>'+(r.change_pct>=0?"+":"")+r.change_pct+'٪</td></tr>';}).join("")+
+          '</table><div class="f" style="margin-top:6px;background:#F4F8FD;padding:5px 8px;border-radius:5px;font-size:12px">🚢 '+esc(st.freight_indicators&&st.freight_indicators.freight_outlook||"")+'</div></div>';
+      }).join("")+'</div>':'<div class="empty">صورت مالی استخراج نشده است.</div>';
+
+    $("cmcpLogTbl").innerHTML=(d.sync_log&&d.sync_log.length)?'<table><tr><th>زمان</th><th>ابزار</th><th>منبع</th><th>وضعیت</th><th>جزئیات</th></tr>'+
+      d.sync_log.map(function(x){return '<tr><td class="mono">'+esc(x.ts.slice(11,19))+'</td><td class="mono">'+esc(x.tool)+'</td><td class="mono">'+esc(x.source)+'</td><td>'+(x.ok?'<span class="badge b-ok">موفق</span>':'<span class="badge b-bad">خطا</span>')+'</td><td>'+esc(x.summary)+'</td></tr>';}).join("")+'</table>':'<div class="empty">رویدادی ثبت نشده است.</div>';
+  }).catch(fail);
+
+  api("/api/codal_mcp/worker_script?origin="+encodeURIComponent(window.location.origin)).then(function(r){
+    $("cmcpWorkerCode").textContent=r.content||"";
+  }).catch(function(){});
+};
+window.saveCodalMcpSettings=function(){
+  api("/api/codal_mcp/settings",{
+    mode:$("cmcp_mode").value,
+    mcp_url:$("cmcp_url").value,
+    mcp_bearer_token:$("cmcp_tok").value,
+    tsetmc_live_enabled:$("cmcp_tsetmc").checked,
+    auto_sync_enabled:$("cmcp_auto").checked,
+    auto_sync_interval_s:Number($("cmcp_int").value||120),
+    tracked_symbols:$("cmcp_syms").value
+  }).then(function(){toast("پیکربندی کدال/MCP ذخیره شد");loadCodalMcp();}).catch(fail);
+};
+window.testRemoteMcp=function(){
+  toast("در حال آزمایش اتصال سرور MCP...");
+  api("/api/codal_mcp/test",{}).then(function(r){
+    toast(r.ok?("اتصال MCP موفق ("+r.tools.length+" ابزار)"):("MCP: "+(r.error||"خطا")),!r.ok);
+    loadCodalMcp();
+  }).catch(fail);
+};
+window.syncCodalMcpNow=function(){
+  var btn=$("cmcpSyncBtn"); btn.disabled=true; btn.textContent="در حال همگام‌سازی...";
+  api("/api/codal_mcp/sync",{}).then(function(r){
+    toast("همگام‌سازی انجام شد: "+fa(r.quotes_updated)+" نماد ("+fa(r.tsetmc_live_count)+" زنده TSETMC)، "+fa(r.events_generated)+" سیگنال پیش‌بین");
+    loadCodalMcp();
+  }).catch(fail).finally(function(){btn.disabled=false;btn.textContent="⚡ همگام‌سازی زنده و تبدیل به سیگنال بار";});
+};
+window.quickRunTool=function(tool,sym){
+  $("cmcpToolName").value=tool; $("cmcpToolSym").value=sym; toggleStmtType(); runCodalMcpTool();
+};
+window.runCodalMcpTool=function(){
+  var tool=$("cmcpToolName").value, sym=$("cmcpToolSym").value.trim(), stmt=$("cmcpStmtType").value;
+  var args=tool==="tsetmc_search"?{query:sym}:(tool==="alinvest_financial_statement"?{symbol:sym,statement_type:stmt}:(tool==="codal_letter"?{tracing_no:sym}:{symbol:sym}));
+  var btn=$("cmcpRunToolBtn"); btn.disabled=true; btn.textContent="در حال اجرا...";
+  api("/api/codal_mcp/tool",{tool:tool,arguments:args}).then(function(r){
+    $("cmcpToolOut").innerHTML='<div><b>ابزار:</b> <span class="mono">'+esc(r.tool)+'</span> · <b>منبع:</b> <span class="badge b-new">'+esc(r.source)+'</span> · <b>زمان:</b> '+fa(r.latency_ms)+'ms</div><pre style="direction:ltr;text-align:left;white-space:pre-wrap;font-size:12px;margin:8px 0 0">'+esc(JSON.stringify(r.result,null,2))+'</pre>';
+    loadCodalMcp();
+  }).catch(fail).finally(function(){btn.disabled=false;btn.textContent="▶ اجرای ابزار";});
+};
+window.downloadWorkerScript=function(){
+  var txt=$("cmcpWorkerCode").textContent||"";
+  var blob=new Blob([txt],{type:"text/x-python;charset=utf-8"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="codal_collector.py"; a.click();
+};
+window.simulateWorkerPush=function(){
+  api("/api/worker/push",{
+    Letters:[{TracingNo:"1299100",Symbol:"فولاد",CompanyName:"فولاد مبارکه اصفهان",Title:"گزارش فعالیت ماهانه دوره منتهی به ۱۴۰۵/۰۹/۱۵ (افزایش ۳۵٪ صادرات ورق گرم)",LetterCode:"ن-۳۰",PublishDateTime:"1405/09/18 11:20:00"}],
+    monthly_reports:[{symbol:"فولاد",company:"فولاد مبارکه اصفهان",commodity_group:"ورق فولادی صادراتی",period_end:new Date().toISOString().slice(0,10),production_t:760000,sales_t:710000,export_sales_t:182000,domestic_sales_t:528000,inventory_build_t:50000,export_growth_pct:29.5,origin_hint:"اصفهان / بندرعباس",dest_hint:"ام قصر / مرسین"}]
+  }).then(function(r){
+    toast("دریافت Worker ثبت شد: "+fa(r.filings_added)+" اطلاعیه، "+fa(r.monthly_added)+" گزارش ماهانه، "+fa(r.scored)+" فرصت به‌روز شد");
+    loadCodalMcp();
   }).catch(fail);
 };
 

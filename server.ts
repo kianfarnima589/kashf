@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Request, Response, NextFunction } from 'express';
@@ -125,13 +126,24 @@ app.get('/report', (_req: Request, res: Response) => {
   res.send(renderReportPage(store));
 });
 
+function isValidWorkerKey(provided: string): boolean {
+  const expected = (process.env.WORKER_INGEST_KEY || '').trim();
+  if (!expected || !provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 app.use('/api', async (req: Request, res: Response) => {
+  const fullPath = `${req.baseUrl}${req.path === '/' ? '' : req.path}`;
   const tok = req.header('X-Token') || '';
-  if (tok !== store.token) {
+  const workerKey = req.header('X-Worker-Key') || '';
+  const isWorkerPush = req.method === 'POST' && fullPath === '/api/worker/push';
+  if (tok !== store.token && !(isWorkerPush && isValidWorkerKey(workerKey))) {
     res.status(403).json({ error: 'توکن نشست نامعتبر است؛ صفحه را بازخوانی کنید' });
     return;
   }
-  const fullPath = `${req.baseUrl}${req.path === '/' ? '' : req.path}`;
   const query = queryToRecord(req.query);
   const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, any>;
   const result = await store.handleApi(req.method, fullPath, query, body);
@@ -139,9 +151,10 @@ app.use('/api', async (req: Request, res: Response) => {
   res.status(result.status).json(result.data);
 });
 
-// Optional periodic auto-update scheduler & 5-minute alerts dispatcher
+// Optional periodic auto-update scheduler, Codal/TSETMC sync & 5-minute alerts dispatcher
 let lastAutoRunMs = Date.now();
 let lastAlertTickMs = 0;
+let lastCodalSyncMs = 0;
 setInterval(() => {
   const now = Date.now();
   const mins = Number(store.settings.auto_update_min || 0);
@@ -153,11 +166,19 @@ setInterval(() => {
       // Ignore if job already running
     }
   }
+  if (
+    store.codalMcp.config.auto_sync_enabled &&
+    !store.codalMcp.syncRunning &&
+    now - lastCodalSyncMs >= Math.max(30, store.codalMcp.config.auto_sync_interval_s) * 1000
+  ) {
+    lastCodalSyncMs = now;
+    void store.syncCodalMcpRealtime().catch(() => {});
+  }
   if (store.alerts.settings.enabled && now - lastAlertTickMs >= 5 * 60_000) {
     lastAlertTickMs = now;
     void store.alerts.dispatchAlerts(store.opportunities).catch(() => {});
   }
-}, 60_000).unref();
+}, 15_000).unref();
 
 app.listen(PORT, HOST, () => {
   console.log(`${APP_TITLE} (v${APP_VERSION}) listening on http://${HOST}:${PORT}`);

@@ -645,4 +645,74 @@ export class AiService {
       promptHash,
     };
   }
+
+  async callModelWithTools(opts: {
+    model?: string;
+    system: string;
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    toolsCatalog: Array<{ name: string; provider: string; description_fa: string; params: string[] }>;
+    executeTool: (name: string, args: Record<string, any>) => Promise<{ tool: string; source: string; latency_ms: number; result: any }>;
+  }): Promise<AiCallResult & { tool_trace: Array<{ tool: string; source: string; latency_ms: number; args: Record<string, any> }> }> {
+    const toolsDoc = opts.toolsCatalog
+      .map((t) => `- ${t.name}(${t.params.join(', ')}) [${t.provider}]: ${t.description_fa}`)
+      .join('\n');
+
+    const toolSystem =
+      `${opts.system}\n\n` +
+      `تو به ابزارهای واقعی کدال و بورس (iran-bourse-mcp و Alilnvest-Codal و TSETMC) دسترسی داری:\n${toolsDoc}\n\n` +
+      `اگر برای پاسخ دقیق نیاز به داده زنده کدال، صورت مالی، فعالیت ماهانه یا قیمت بورس داری، ابتدا فقط یک شیء JSON با ساختار زیر برگردان (بدون متن اضافه):\n` +
+      `{"tool_calls":[{"name":"نام_ابزار","arguments":{"symbol":"فولاد"}}]}\n` +
+      `اگر نیازی به ابزار نیست یا نتیجه ابزارها را در گفتگو دریافت کرده‌ای، مستقیماً پاسخ نهایی شفاف را به فارسی بنویس.`;
+
+    const first = await this.callModel({
+      model: opts.model,
+      system: toolSystem,
+      messages: opts.messages,
+      maxTokens: 900,
+      temperature: 0.2,
+    });
+
+    const trace: Array<{ tool: string; source: string; latency_ms: number; args: Record<string, any> }> = [];
+    const parsedCalls = this.extractJsonObject<{ tool_calls?: Array<{ name: string; arguments?: Record<string, any> }> }>(first.content);
+    if (!parsedCalls?.tool_calls || !Array.isArray(parsedCalls.tool_calls) || !parsedCalls.tool_calls.length) {
+      return { ...first, tool_trace: trace };
+    }
+
+    const observations: string[] = [];
+    for (const tc of parsedCalls.tool_calls.slice(0, 3)) {
+      const name = String(tc?.name || '').trim();
+      const args = tc?.arguments && typeof tc.arguments === 'object' ? tc.arguments : {};
+      if (!name) continue;
+      try {
+        const execRes = await opts.executeTool(name, args);
+        trace.push({ tool: execRes.tool, source: execRes.source, latency_ms: execRes.latency_ms, args });
+        observations.push(`نتیجه ابزار ${execRes.tool} (منبع: ${execRes.source}):\n${JSON.stringify(execRes.result).slice(0, 2800)}`);
+      } catch (e: any) {
+        trace.push({ tool: name, source: 'error', latency_ms: 0, args });
+        observations.push(`خطای ابزار ${name}: ${e?.message || e}`);
+      }
+    }
+
+    if (!observations.length) {
+      return { ...first, tool_trace: trace };
+    }
+
+    const followUp = await this.callModel({
+      model: opts.model,
+      system: `${opts.system}\nبر اساس داده‌های واقعی استخراج‌شده از ابزارهای کدال و بورس، تحلیل دقیق و خلاصه بار/لجستیکی را به فارسی ارائه بده.`,
+      messages: [
+        ...opts.messages,
+        { role: 'assistant', content: first.content },
+        { role: 'user', content: `داده‌های دریافت‌شده از ابزارها:\n${observations.join('\n---\n')}` },
+      ],
+      maxTokens: 1200,
+      temperature: 0.2,
+    });
+
+    return {
+      ...followUp,
+      latencyMs: first.latencyMs + followUp.latencyMs,
+      tool_trace: trace,
+    };
+  }
 }

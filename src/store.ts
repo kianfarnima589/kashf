@@ -66,6 +66,7 @@ import {
 } from './pipeline.ts';
 import { AlertChannel, AlertEngine, patchAlertSettings, publicAlertSettings } from './alerts.ts';
 import { AnalyticsEngine, computeCohensKappa } from './analytics.ts';
+import { CodalMcpService, MCP_TOOL_CATALOG, publicCodalMcpSettings } from './codal_mcp.ts';
 
 export const APP_TITLE = 'سامانه کشف بار هوشمند';
 export const APP_VERSION = '1.0';
@@ -316,6 +317,7 @@ export class AppStore {
   codalMonthlyMapping: any = {};
   alerts: AlertEngine;
   analytics: AnalyticsEngine;
+  codalMcp: CodalMcpService;
   auditLog: Array<{ entry_id: number; ts: string; actor: string; action: string; payload_hash: string; prev_hash: string; hash: string }> = [];
   exports = new Map<string, { name: string; buffer: Buffer; time: string; mtime: number }>();
 
@@ -352,6 +354,7 @@ export class AppStore {
     this.ai = new AiService(this.cfg.llm || {});
     this.alerts = new AlertEngine();
     this.analytics = new AnalyticsEngine(rootDir, this.cfg.labeling || {});
+    this.codalMcp = new CodalMcpService(process.env.MCP_SERVER_URL || '');
 
     for (const s of this.cfg.sources || []) {
       const imp = s.tier === 'A' ? 1.0 : s.tier === 'B' ? 0.8 : s.tier === 'C' ? 0.6 : 0.45;
@@ -704,6 +707,9 @@ export class AppStore {
       note: 'داده‌های نمونه اولیه',
     });
 
+    for (const m of this.codalMcp.monthlyFeed) {
+      this.addPropensityEvents(this.codalMcp.toPropensityEvents(m));
+    }
     this.buildOpportunities();
     this.scoreOpportunities();
   }
@@ -1833,6 +1839,89 @@ export class AppStore {
     return { ...summary, snapshot_id: snap.snapshot_id, events_added: eventsAdded };
   }
 
+  upsertCodalOrganization(org: { symbol: string; company: string; domain?: string }) {
+    const nn = fold(org.company || org.symbol);
+    if (!nn) return;
+    if (!this.organizations.some((o) => o.name_norm === nn || (org.symbol && o.codal_symbol === org.symbol))) {
+      this.organizations.push({
+        national_id: null,
+        name: org.company || org.symbol,
+        name_norm: nn,
+        listed_codal: 1,
+        codal_symbol: org.symbol || null,
+        official_phones: '',
+        official_emails: '',
+        official_domain: org.domain || '',
+        source: 'tsetmc_codal_mcp',
+      });
+    }
+  }
+
+  async executeCodalMcpTool(toolName: string, args: Record<string, any> = {}) {
+    return await this.codalMcp.executeTool(toolName, args, {
+      onNewFilings: (filings) => {
+        const items = filings.map((f) => ({
+          kind: 'codal_disclosure',
+          external_id: `codal:${f.tracing_no}`,
+          text: `اطلاعیه کدال شرکت ${f.company} (${f.symbol}) کد ${f.letter_code}: ${f.title} — ${f.freight_hint}`,
+          published_at: f.published_at.slice(0, 10) + 'T09:00:00',
+          publisher: f.company,
+          url: f.url,
+        }));
+        const snap = createSnapshotRecord(this.nextSnapId++, 'codal', JSON.stringify(filings), { url: `mcp://${toolName}` });
+        this.snapshots.unshift(snap);
+        if (this.snapshots.length > 200) this.snapshots.pop();
+        this.ingestEvidence('codal', items, snap.snapshot_id);
+      },
+      onNewPropensityEvents: (events) => {
+        this.addPropensityEvents(events);
+      },
+      onCompanyDiscovered: (org) => {
+        this.upsertCodalOrganization(org);
+      },
+    });
+  }
+
+  async syncCodalMcpRealtime() {
+    const res = await this.codalMcp.runRealtimeSync({
+      onCompanyDiscovered: (org) => this.upsertCodalOrganization(org),
+      onSnapshotAndIngest: (rawJson, filings, events) => {
+        const snap = createSnapshotRecord(this.nextSnapId++, 'codal', rawJson, { url: 'codal-mcp://realtime-sync' });
+        this.snapshots.unshift(snap);
+        if (this.snapshots.length > 200) this.snapshots.pop();
+        if (filings.length) {
+          const items = filings.map((f) => ({
+            kind: 'codal_disclosure',
+            external_id: `codal:${f.tracing_no}`,
+            text: `اطلاعیه کدال شرکت ${f.company} (${f.symbol}) کد ${f.letter_code}: ${f.title} — ${f.freight_hint}`,
+            published_at: f.published_at.slice(0, 10) + 'T09:00:00',
+            publisher: f.company,
+            url: f.url,
+          }));
+          this.ingestEvidence('codal', items, snap.snapshot_id);
+        }
+        this.addPropensityEvents(events);
+        const src = this.sources.get('codal');
+        if (src) {
+          src.n_visits++;
+          if (filings.length || events.length) {
+            src.x_changed++;
+            src.last_hash = snap.sha256;
+            src.last_change_at = snap.fetched_at;
+          }
+          src.last_fetch_at = snap.fetched_at;
+          const obsLam = choGarciaLambdaHat(src.n_visits, src.x_changed, src.avg_interval_h);
+          src.lambda_hat = ewmaLambda(src.lambda_hat, obsLam);
+          src.dt_hours = adaptiveIntervalHours(src.lambda_hat);
+        }
+      },
+    });
+    this.buildOpportunities();
+    this.scoreOpportunities();
+    this.audit('system', 'codal_mcp_sync', { quotes: res.quotes_updated, filings: res.filings_added, events: res.events_generated });
+    return res;
+  }
+
   async fetchAdaptiveSource(sourceId: string) {
     const src = this.sources.get(sourceId);
     if (!src) throw new AppError(`منبع پیدا نشد: ${sourceId}`, 404);
@@ -2055,6 +2144,15 @@ export class AppStore {
       const sys =
         'تو دستیار هوشمند لجستیک و کشف بار بین‌المللی در «سامانه کشف بار هوشمند» هستی. به زبان فارسی شفاف، دقیق و کاربردی پاسخ بده.' +
         (includeContext ? `\n\n${this.buildAiContextSummary()}` : '');
+      if (b.use_tools) {
+        return await this.ai.callModelWithTools({
+          model: typeof b.model === 'string' ? b.model : undefined,
+          system: sys,
+          messages: msgs,
+          toolsCatalog: MCP_TOOL_CATALOG,
+          executeTool: (name, args) => this.executeCodalMcpTool(name, args),
+        });
+      }
       return await this.ai.callModel({
         model: typeof b.model === 'string' ? b.model : undefined,
         system: sys,
@@ -2142,6 +2240,13 @@ export class AppStore {
     }
     if (method === 'GET' && reqPath === '/api/audit') {
       return { ...this.verifyAudit(), latest: this.auditLog.slice(-40).reverse() };
+    }
+    if (method === 'GET' && reqPath === '/api/codal_mcp/state') {
+      return this.codalMcp.getDashboardState();
+    }
+    if (method === 'GET' && reqPath === '/api/codal_mcp/worker_script') {
+      const origin = typeof q.origin === 'string' && q.origin.startsWith('http') ? q.origin : 'https://YOUR_APP_URL';
+      return { filename: 'codal_collector.py', content: this.codalMcp.buildAlinvestWorkerScript(origin) };
     }
 
     if (method !== 'POST') throw new AppError('مسیر پیدا نشد', 404);
@@ -2280,6 +2385,47 @@ export class AppStore {
         alpha: b.alpha ? Number(b.alpha) : undefined,
         min_lift: b.min_lift ? Number(b.min_lift) : undefined,
       });
+    }
+
+    if (reqPath === '/api/codal_mcp/settings') {
+      const updated = this.codalMcp.patchConfig(b);
+      this.audit('user', 'codal_mcp_settings', { mode: updated.mode, auto_sync: updated.auto_sync_enabled, has_url: Boolean(updated.mcp_url) });
+      return publicCodalMcpSettings(updated);
+    }
+    if (reqPath === '/api/codal_mcp/test') {
+      return await this.codalMcp.testRemoteMcpConnection();
+    }
+    if (reqPath === '/api/codal_mcp/tool') {
+      const toolName = String(b.tool || '').trim();
+      const args = b.arguments && typeof b.arguments === 'object' ? b.arguments : {};
+      const out = await this.executeCodalMcpTool(toolName, args);
+      this.buildOpportunities();
+      this.scoreOpportunities();
+      return out;
+    }
+    if (reqPath === '/api/codal_mcp/sync') {
+      return await this.syncCodalMcpRealtime();
+    }
+    if (reqPath === '/api/worker/push') {
+      const rawJson = JSON.stringify(b);
+      const snap = createSnapshotRecord(this.nextSnapId++, 'codal', rawJson, { url: 'worker://alinvest-codal' });
+      this.snapshots.unshift(snap);
+      if (this.snapshots.length > 200) this.snapshots.pop();
+
+      const wRes = this.codalMcp.ingestWorkerPush(b);
+      let evAdded = 0;
+      if (wRes.codal_letters_raw.length) {
+        const parsed = parseCodalSearchJson({ Letters: wRes.codal_letters_raw });
+        evAdded = this.ingestEvidence('codal', parsed.evidenceItems, snap.snapshot_id);
+        this.addPropensityEvents(parsed.events);
+      }
+      if (wRes.propensity_events.length) {
+        this.addPropensityEvents(wRes.propensity_events);
+      }
+      this.buildOpportunities();
+      const scored = this.scoreOpportunities();
+      this.audit('worker', 'worker_push', { snapshot_id: snap.snapshot_id, filings: wRes.filings_added, statements: wRes.statements_added, monthly: wRes.monthly_added });
+      return { ok: true, snapshot_id: snap.snapshot_id, evidence_added: evAdded, scored, ...wRes };
     }
 
     if (reqPath.startsWith('/api/channels/')) {
