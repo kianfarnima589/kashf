@@ -313,6 +313,9 @@ export class AppStore {
   feedback: FeedbackItem[] = [];
   snapshots: RawSnapshot[] = [];
   propensityEvents: PropensityEvent[] = [];
+  // Phase 1: ردیابی اولین مشاهده شماره تماس برای پرچم «شماره تازه»
+  phoneFirstSeen: Map<string, string> = new Map();
+  systemStart: string = utcIsoNow();
   codalMonthlyReports: CodalMonthlyReportSummary[] = [];
   codalMonthlyMapping: any = {};
   alerts: AlertEngine;
@@ -1130,6 +1133,28 @@ export class AppStore {
       if (/پیش پرداخت|حق ثبت|هزینه عضویت|بیعانه/.test(allText)) flags.push('درخواست پیش‌پرداخت یا حق ثبت');
       if (/فوری فوری|فقط امروز|خیلی فوری/.test(allText)) flags.push('فوریت غیرعادی');
       if (contactMismatch) flags.push('تماس آگهی با اطلاعات رسمی شرکت منطبق نیست');
+      // Company name / ID mismatch (Phase 1 risk flag)
+      if (org && issuer && fold(org.name || '') !== fold(String(issuer))) {
+        flags.push('ناهمخوانی نام شرکت با ثبت رسمی');
+      }
+      // New contact flag (only after min_history_days of system operation)
+      const vfyCfg = this.cfg.verification || {};
+      const minHistoryDays = Number(vfyCfg.min_history_days ?? 60);
+      const newContactDays = Number(vfyCfg.new_contact_days ?? 30);
+      const systemAgeDays = (Date.now() - new Date(this.systemStart).getTime()) / 86400000;
+      if (systemAgeDays >= minHistoryDays) {
+        const now = new Date();
+        const phones = (fields.phones || []).map((p: any) => String(p.value));
+        for (const ph of phones) {
+          if (!this.phoneFirstSeen.has(ph)) this.phoneFirstSeen.set(ph, now.toISOString());
+          const first = new Date(this.phoneFirstSeen.get(ph)!);
+          const ageDays = (now.getTime() - first.getTime()) / 86400000;
+          if (ageDays < newContactDays) {
+            flags.push('شماره تماس تازه (کمتر از ۳۰ روز)');
+            break;
+          }
+        }
+      }
       for (const em of fields.emails || []) {
         const dom = String(em.value || '').split('@')[1];
         if (FREE_MAIL.has(dom)) {
@@ -1197,6 +1222,12 @@ export class AppStore {
       if (route === 'direct' && neverDirect.has(best.tier) && !humanOk) {
         route = 'human_review';
         prefix = `فقط شواهد رده ${best.tier}: بدون تأیید تماس نمایش مستقیم ندارد — `;
+      }
+      // Phase 1: نمایش مستقیم خاموش — همه فرصت‌ها به صف بررسی انسانی می‌روند
+      const phase = Number(this.cfg?.phase ?? 1);
+      if (phase === 1 && route === 'direct') {
+        route = 'human_review';
+        prefix = 'فاز ۱: نمایش مستقیم خاموش — ' + prefix;
       }
 
       const top3 = [...parts.slice(1)]

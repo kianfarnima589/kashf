@@ -1,0 +1,84 @@
+# data/source_registry_phase1.yaml — ثبت منابع فاز ۱ (رده A و B) با وضعیت دسترسی
+# وضعیت دسترسی: accessible (قابل خزش)، subscription (نیازمند اشتراک/مجوز)، blocked (مسدود)، unverified (تأیید نشده)
+# قبل از ساخت هر اتصال‌دهنده، دسترس‌پذیری و ساختار فعلی هر منبع باید بازبینی و این فایل به‌روز شود.
+
+sources:
+  - id: setad
+    name: سامانه تدارکات الکترونیکی دولت (setadiran.ir)
+    tier: A
+    kind: tender
+    access: unverified
+    note: فهرست مناقصات عمومی + فیلتر گروه کالا/خدمت؛ خزش صفحات عمومی، هر ۱ ساعت
+  - id: iets
+    name: پایگاه ملی اطلاع‌رسانی مناقصات (iets.mporg.ir)
+    tier: A
+    kind: tender
+    access: unverified
+    note: آگهی مناقصات کلیه دستگاه‌های مشمول؛ خزش + جستجوی کلیدواژه، هر ۲ ساعت
+  - id: codal
+    name: کدال (codal.ir)
+    tier: A
+    kind: corporate_report
+    access: unverified
+    note: گزارش فعالیت ماهانه (نوع نامه ۵۸)؛ فقط از IP ایران؛ محدودیت نرخ (۴۲۹ → ۱ ساعت مسدود)
+  - id: ime
+    name: بورس کالای ایران (ime.co.ir)
+    tier: A
+    kind: exchange
+    access: unverified
+    note: اطلاعیه عرضه و آمار معاملات تالار صادراتی؛ فقط از IP ایران
+  - id: rrk
+    name: روزنامه رسمی (rrk.ir)
+    tier: A
+    kind: legal
+    access: unverified
+    note: تأسیس شرکت، تغییر موضوع فعالیت، تغییر مدیران؛ خزش با کلیدواژه، روزانه
+  - id: ilenc
+    name: سامانه شناسه ملی اشخاص حقوقی (ilenc.ir)
+    tier: A
+    kind: registry
+    access: unverified
+    note: راستی‌آزمایی وجود و وضعیت شخص حقوقی؛ استعلام تکی در لحظه راستی‌آزمایی
+  - id: company_portals
+    name: پورتال‌های مناقصه شرکت‌های بزرگ
+    tier: A
+    kind: tender
+    access: unverified
+    note: ۳۰–۵۰ پورتال (نفت، پتروشیمی، فولاد، خودرو، بنادر)؛ خزش اختصاصی، هر ۶ ساعت
+  - id: chambers
+    name: اتاق‌های بازرگانی و مشترک
+    tier: B
+    kind: trade
+    access: unverified
+    note: اطلاعیه هیئت‌های تجاری، فرصت‌های صادراتی؛ روزانه
+  - id: tpo
+    name: سازمان توسعه تجارت (tpo.ir)
+    tier: B
+    kind: trade
+    access: unverified
+    note: فرصت‌های تجاری اعلام‌شده، تقویم نمایشگاه‌ها؛ روزانه
+  - id: exporters_assoc
+    name: انجمن‌های تخصصی صادرکنندگان
+    tier: B
+    kind: trade
+    access: unverified
+    note: اخبار قراردادهای صادراتی اعضا؛ روزانه
+  - id: rmto
+    name: سازمان راهداری و حمل‌ونقل جاده‌ای (rmto.ir)
+    tier: B
+    kind: transport
+    access: unverified
+    note: آمار ترانزیت، مسیرهای جدید، کریدورها؛ هفتگی
+  - id: econ_news
+    name: خبرگزاری‌های اقتصادی
+    tier: B
+    kind: news
+    access: unverified
+    note: خبر قرارداد صادراتی، پروژه عمرانی خارجی؛ هر ۲ ساعت
+  - id: tender_aggregators
+    name: تجمیع‌کننده‌های مناقصه (آریاتندر، پارس‌نماد)
+    tier: C
+    kind: tender
+    access: subscription
+    note: پوشش مناقصات غیرستادی؛ اشتراکی؛ هر ۴ ساعت
+"
