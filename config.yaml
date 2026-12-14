@@ -71,6 +71,7 @@ value:
   tons_per_container: 20
   unknown_volume: 0.5
   route_margin: {default: 0.7}        # مثال: {"IR-IQ": 0.9, "CN-IR": 0.8}
+  high_rate_threshold: 0.85           # پرچم «نرخ بالاتر از بازار» وقتی ارزش محاسبهشده >= این آستانه باشد
   capability_fit: {default: 1.0}      # مثال: {air: 0.3} اگر شرکت حمل هوایی ندارد
 
 verification:

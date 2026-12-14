@@ -65,7 +65,7 @@ import {
   RawSnapshot,
 } from './pipeline.ts';
 import { AlertChannel, AlertEngine, patchAlertSettings, publicAlertSettings } from './alerts.ts';
-import { AnalyticsEngine, computeCohensKappa } from './analytics.ts';
+import { AnalyticsEngine, computeCohensKappa, precisionAtK } from './analytics.ts';
 import { CodalMcpService, MCP_TOOL_CATALOG, publicCodalMcpSettings } from './codal_mcp.ts';
 
 export const APP_TITLE = 'سامانه کشف بار هوشمند';
@@ -1133,6 +1133,13 @@ export class AppStore {
       if (/پیش پرداخت|حق ثبت|هزینه عضویت|بیعانه/.test(allText)) flags.push('درخواست پیش‌پرداخت یا حق ثبت');
       if (/فوری فوری|فقط امروز|خیلی فوری/.test(allText)) flags.push('فوریت غیرعادی');
       if (contactMismatch) flags.push('تماس آگهی با اطلاعات رسمی شرکت منطبق نیست');
+      // High rate vs market (Phase 1 risk flag)
+      const regimeMultEarly = Number(activeRegime.value_multiplier?.[String(fields.mode?.value || 'default')] ?? activeRegime.value_multiplier?.default ?? 1.0);
+      const valEarly = computeModeValue(fields, vcfg, regimeMultEarly);
+      const highRateThreshold = Number(vcfg.high_rate_threshold ?? 0.85);
+      if (valEarly >= highRateThreshold && /نرخ|قیمت|تومان|ریال|\$|USD|EUR/.test(allText)) {
+        flags.push('نرخ بالاتر از بازار');
+      }
       // Company name / ID mismatch (Phase 1 risk flag)
       if (org && issuer && fold(org.name || '') !== fold(String(issuer))) {
         flags.push('ناهمخوانی نام شرکت با ثبت رسمی');
@@ -2265,6 +2272,10 @@ export class AppStore {
         holdout_eval_count: this.analytics.holdoutEvalCount,
         history: this.analytics.evalHistory,
       };
+    }
+    if (method === 'GET' && reqPath === '/api/analytics/precision') {
+      const k = q.k ? Number(q.k) : 20;
+      return this.analytics.precisionAt20(this.opportunities, this.feedback, Number.isFinite(k) && k > 0 ? k : 20);
     }
     if (method === 'GET' && reqPath === '/api/analytics/leadtime') {
       return this.analytics.runLeadTime({

@@ -406,6 +406,41 @@ export function computeLeadTimeSummary(
   };
 }
 
+export const VALID_LABELS_FOR_PRECISION = new Set(['VALID_CURRENT', 'VALID_EXPIRED', 'WON']);
+
+export interface PrecisionAtKResult {
+  k: number;
+  n: number;
+  valid: number;
+  precision: number | null;
+  threshold: number;
+  met: boolean;
+}
+
+export function precisionAtK(
+  items: Array<{ opp_id: string; score: number }>,
+  feedback: Array<{ opp_id: string; label: string }>,
+  k = 20,
+  validLabels: Set<string> = VALID_LABELS_FOR_PRECISION,
+): PrecisionAtKResult {
+  const labelByOpp = new Map<string, string>();
+  for (const f of feedback || []) {
+    if (!labelByOpp.has(f.opp_id)) labelByOpp.set(f.opp_id, String(f.label || '').toUpperCase());
+  }
+  const sorted = [...(items || [])]
+    .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
+    .slice(0, k);
+  let valid = 0;
+  for (const it of sorted) {
+    const lbl = labelByOpp.get(it.opp_id);
+    if (lbl && validLabels.has(lbl)) valid++;
+  }
+  const n = sorted.length;
+  const precision = n > 0 ? valid / n : null;
+  const threshold = 0.7;
+  return { k, n, valid, precision, threshold, met: precision !== null && precision >= threshold };
+}
+
 export class AnalyticsEngine {
   goldDocs: GoldDoc[] = [];
   evalHistory: any[] = [];
@@ -509,6 +544,14 @@ export class AnalyticsEngine {
     this.evalHistory.unshift(out);
     if (this.evalHistory.length > 30) this.evalHistory.pop();
     return out;
+  }
+
+  precisionAt20(
+    opportunities: Array<{ opp_id: string; score: number }>,
+    feedback: Array<{ opp_id: string; label: string }>,
+    k = 20,
+  ) {
+    return precisionAtK(opportunities, feedback, k);
   }
 
   runLeadTime(params?: { horizon?: number; controls?: number; min_n?: number; alpha?: number; min_lift?: number }) {

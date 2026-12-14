@@ -8,6 +8,7 @@ export const MODE_VOLUME_CAPS: Record<string, number> = {
 };
 
 const OVERSEAS_COUNTRIES = new Set(['CN', 'IN', 'AE', 'OM', 'QA', 'EU']);
+const SEA_ONLY_COUNTRIES = new Set(['GB', 'UK', 'JP', 'AU', 'NZ', 'CY', 'IS', 'MT', 'LK', 'PH', 'ID', 'IE', 'TW', 'SG', 'MV', 'FJ', 'PG', 'CV', 'MU']);
 
 export function checkConsistency(fields: Record<string, any>, publishedAt: string | null): {
   consistency: number;
@@ -59,6 +60,12 @@ export function checkConsistency(fields: Record<string, any>, publishedAt: strin
   if (mode === 'road' && origCountry === 'IR' && destCountry && OVERSEAS_COUNTRIES.has(destCountry)) {
     applicable++;
     violations.push(`حمل جاده‌ای مستقیم به مقصد دریایی (${destCountry}) ناسازگار است`);
+  }
+
+  // Rule 6: Road transport to a destination with no land path (island / sea-only)
+  if (mode === 'road' && origCountry && destCountry && origCountry !== destCountry && (SEA_ONLY_COUNTRIES.has(destCountry) || SEA_ONLY_COUNTRIES.has(origCountry))) {
+    applicable++;
+    violations.push(`حمل جاده‌ای به مقصد بدون مسیر زمینی (${destCountry}) ناسازگار است`);
   }
 
   if (applicable === 0) return { consistency: 1.0, violations: [] };
