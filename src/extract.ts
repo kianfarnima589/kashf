@@ -524,8 +524,18 @@ const SUPPLY: Array<[string, number]> = [
 ];
 
 const BROKER: Array<[string, number]> = [
+  // Persian
   ['کمیسیون', 2.0], ['واسطه', 1.5], ['دلال', 2.0], ['پورسانت', 2.0],
-  ['диспетчер', 1.5], ['посредник', 1.5], ['komisyon', 2.0], ['commission', 2.0],
+  ['پیش پرداخت', 2.0], ['پیشپرداخت', 2.0], ['واریز پیش پرداخت', 2.0], ['حق ثبت', 2.0],
+  ['هزینه عضویت', 2.0], ['بیعانه', 1.5],
+  // Arabic
+  ['عمولة', 2.0], ['وسيط', 1.5], ['دلال', 2.0], ['دفعة مقدمة', 2.0], ['رسوم تسجيل', 2.0],
+  // Russian
+  ['диспетчер', 1.5], ['посредник', 1.5], ['комиссия', 2.0], ['предоплата', 2.0],
+  // Turkish
+  ['komisyon', 2.0], ['broker', 2.0], ['ön ödeme', 2.0], ['kayıt ücreti', 2.0],
+  // English
+  ['commission', 2.0], ['broker', 2.0], ['prepayment', 2.0], ['registration fee', 2.0], ['upfront fee', 2.0],
 ];
 
 const VEHICLE_RX = /(?:کامیون|تریلی|تریلر|ناوگان|ماشین|کشنده|واگن|фура|машина|tır|truck)/iu;
@@ -586,7 +596,7 @@ export function classifyPost(
     klass = 'SUPPLY_OR_OTHER';
     margin = s.score - d.score;
   } else if (d.score > 0) {
-    klass = b.score >= 2.0 && !fields.issuer_name ? 'DEMAND_BROKER' : 'DEMAND_SHIPPER';
+    klass = !fields.issuer_name && b.score >= 1.5 ? 'DEMAND_BROKER' : 'DEMAND_SHIPPER';
     margin = d.score - s.score;
   } else {
     klass = 'SUPPLY_OR_OTHER';
