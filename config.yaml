@@ -120,8 +120,8 @@ labeling:
 # استخراج با مدل زبانی (خاموش). هر سرور سازگار با OpenAI: vLLM، llama.cpp server، Ollama (/v1) یا API میزبانیشده.
 llm:
   enabled: true
-  base_url: https://bansos.gratis/v1
-  model: deepseek-v4.1-flash-1017
+  base_url: https://jarvisai.to/v1
+  model: gpt-6.3-astra
   api_key_env: LLM_API_KEY        # نام متغیر محیطی کلید؛ کلید را در فایل ننویسید
   json_mode: true                 # اگر سرور response_format را نمیشناسد، false کنید
   timeout_s: 75

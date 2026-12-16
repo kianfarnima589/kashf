@@ -19,71 +19,38 @@ export interface AiModelSpec {
 
 export const AI_MODELS: AiModelSpec[] = [
   {
-    id: 'deepseek-v4.1-flash-1017',
-    label: 'DeepSeek v4.1 Flash',
-    provider: 'DeepSeek',
+    id: 'gpt-6.3-astra',
+    label: 'GPT-6.3 Astra',
+    provider: 'OpenAI (JarvisAI)',
     protocol: 'chat',
-    stream: true,
+    stream: false,
     sendMaxTokens: true,
-    timeoutMs: 60_000,
-    speedLabel: 'سریع (~۱.۵ تا ۶ ثانیه · استریم)',
-    notes: 'پایدارترین و سریع‌ترین مدل روی /v1/chat/completions',
+    timeoutMs: 75_000,
+    speedLabel: 'پیشنهادی · جدیدترین مدل Astra',
+    notes: 'مدل پیش‌فرض برای استخراج، تحلیل و دستیار هوش مصنوعی',
     recommended: true,
   },
   {
-    id: 'gpt-6.2-astra',
-    label: 'GPT-6.2 Astra',
-    provider: 'OpenAI',
-    protocol: 'responses',
+    id: 'gpt-6.1-sol',
+    label: 'GPT-6.1 Sol',
+    provider: 'OpenAI (JarvisAI)',
+    protocol: 'chat',
     stream: false,
-    sendMaxTokens: false,
-    timeoutMs: 60_000,
-    speedLabel: 'سریع تا متوسط (~۲ تا ۱۲ ثانیه · Responses)',
-    notes: 'از طریق مسیر /v1/responses متصل می‌شود',
-  },
-  {
-    id: 'glm-5.4',
-    label: 'GLM-5.4',
-    provider: 'Zhipu AI',
-    protocol: 'chat',
-    stream: true,
     sendMaxTokens: true,
-    timeoutMs: 60_000,
-    speedLabel: 'سریع (~۲.۵ تا ۱۰ ثانیه · استریم استدلالی)',
-    notes: 'پاسخ استریم با خروجی استدلال (reasoning)',
+    timeoutMs: 75_000,
+    speedLabel: 'سریع',
+    notes: 'گزینه جایگزین روی jarvisai.to/v1',
   },
   {
-    id: 'claude-fable-5.2',
-    label: 'Claude Fable 5.2',
-    provider: 'Anthropic',
+    id: 'gpt-6-astra',
+    label: 'GPT-6 Astra',
+    provider: 'OpenAI (JarvisAI)',
     protocol: 'chat',
-    stream: true,
-    sendMaxTokens: false,
-    timeoutMs: 65_000,
-    speedLabel: 'متوسط (~۳ تا ۱۵ ثانیه · استریم)',
-    notes: 'فراخوانی با استریم بدون محدودیت max_tokens',
-  },
-  {
-    id: 'kimi-k3.1-pro',
-    label: 'Kimi K3.1 Pro',
-    provider: 'Moonshot',
-    protocol: 'chat',
-    stream: true,
-    sendMaxTokens: false,
-    timeoutMs: 65_000,
-    speedLabel: 'متوسط (~۶ تا ۱۵ ثانیه · استریم)',
-    notes: 'فراخوانی با استریم بدون max_tokens',
-  },
-  {
-    id: 'qwen4-max',
-    label: 'Qwen4 Max',
-    provider: 'Alibaba Qwen',
-    protocol: 'chat',
-    stream: true,
-    sendMaxTokens: false,
-    timeoutMs: 85_000,
-    speedLabel: 'کند (~۳۵ تا ۴۵ ثانیه · استریم)',
-    notes: 'نیازمند استریم و زمان انتظار بالاتر',
+    stream: false,
+    sendMaxTokens: true,
+    timeoutMs: 75_000,
+    speedLabel: 'نسل قبل Astra',
+    notes: 'گزینه جایگزین روی jarvisai.to/v1',
   },
 ];
 
@@ -131,10 +98,10 @@ export class AiService {
   private cache = new Map<string, any>();
 
   constructor(cfgLlm: Record<string, any> = {}) {
-    const rawUrl = process.env.LLM_BASE_URL || String(cfgLlm.base_url || 'https://bansos.gratis/v1');
+    const rawUrl = process.env.LLM_BASE_URL || String(cfgLlm.base_url || 'https://jarvisai.to/v1');
     this.baseUrl = rawUrl.replace(/\/+$/, '');
     this.apiKeyEnv = String(cfgLlm.api_key_env || 'LLM_API_KEY');
-    const cfgModel = String(cfgLlm.model || 'deepseek-v4.1-flash-1017');
+    const cfgModel = String(cfgLlm.model || 'gpt-6.3-astra');
     this.defaultModel = MODEL_MAP.has(cfgModel) ? cfgModel : AI_MODELS[0].id;
     this.maxChars = Number(cfgLlm.max_chars || 4000);
   }
