@@ -1,1 +1,5 @@
 node_modules/
+data/freight.db
+data/freight.db-shm
+data/freight.db-wal
+data/llm_cache.db

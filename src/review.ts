@@ -107,6 +107,17 @@ const RV_JS = `(function(){
   var name=rv.value.trim();
   if(!name&&f.classList.contains('lab')){e.preventDefault();var hint=document.getElementById('rvHint');if(hint){hint.textContent='ابتدا نام بررسی‌کننده را بالای صفحه وارد کنید.';hint.style.display='block';}rv.focus();return;}
   var h=f.querySelector('input[name=reviewer]'); if(h) h.value=name;});})(forms[k]);}
+  var inbox=document.body.getAttribute('data-inbox')==='1';
+ if(inbox){
+  document.addEventListener('keydown',function(e){
+   var t=e.target||{}; var tag=(t.tagName||'').toLowerCase();
+   if(tag==='input'||tag==='textarea'||tag==='select') return;
+   var f=document.querySelector('form.lab'); if(!f) return;
+   var k=e.key;
+   if(/^[1-6]$/.test(k)){var btns=f.querySelectorAll('button[name=label]');var b=btns[Number(k)-1];if(b){e.preventDefault();b.click();}}
+   else if(k==='s'||k==='S'){var a=document.getElementById('skipLink');if(a){e.preventDefault();a.click();}}
+  });
+ }
  window.analyzeOpp=function(oppId,btn){
   var box=document.getElementById('ai_'+oppId), sel=document.getElementById('aiModel'), tok=btn.getAttribute('data-token');
   if(!box) return;
@@ -148,7 +159,12 @@ export function renderReviewPage(store: AppStore, params: Record<string, string>
   const route = params.route;
   const routes = (REVIEW_ROUTES as readonly string[]).includes(route) ? [route] : REVIEW_ROUTES;
   const include = params.labeled === '1';
-  const items = getQueueItems(store, routes, include);
+  const inbox = params.inbox === '1' && !include;
+  const allItems = getQueueItems(store, routes, include);
+  const offset = inbox
+    ? Math.max(0, Math.min(Math.max(0, allItems.length - 1), Math.trunc(Number(params.offset || 0)) || 0))
+    : 0;
+  const items = inbox ? allItems.slice(offset, offset + 1) : allItems;
   const counts: Record<string, number> = {};
   for (const r of REVIEW_ROUTES) counts[r] = getQueueItems(store, [r], false).length;
   const totalOpen = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -156,13 +172,25 @@ export function renderReviewPage(store: AppStore, params: Record<string, string>
   const backParts: string[] = [];
   if (route && (REVIEW_ROUTES as readonly string[]).includes(route)) backParts.push(`route=${encodeURIComponent(route)}`);
   if (include) backParts.push('labeled=1');
+  if (inbox) backParts.push('inbox=1');
+  if (inbox && offset > 0) backParts.push(`offset=${offset}`);
   const back = '/review' + (backParts.length ? '?' + backParts.join('&') : '');
+  const skipParts = ['inbox=1', `offset=${offset + 1}`];
+  if (route && (REVIEW_ROUTES as readonly string[]).includes(route)) skipParts.push(`route=${encodeURIComponent(route)}`);
+  const skipHref = '/review?' + skipParts.join('&');
+  const inboxBanner = inbox
+    ? `<div class="proto">حالت بازبینی سریع: مورد <b class="tnum">${offset + 1}</b> از <b class="tnum">${allItems.length}</b> · فقط یک مورد نمایش داده می‌شود. کلیدهای <b>1</b> تا <b>6</b> برچسب را ثبت می‌کنند و کلید <b>S</b> مورد را رد می‌کند.${
+        offset + 1 < allItems.length ? ` · <a id="skipLink" href="${skipHref}">رد کردن این مورد (S)</a>` : ''
+      }</div>`
+    : '';
 
   const nav = [
     `<a href="/">بازگشت به داشبورد</a>`,
     `<a href="/review">همه (${totalOpen})</a>`,
+    `<a href="/review?inbox=1">بازبینی سریع</a>`,
     ...REVIEW_ROUTES.map((r) => `<a href="/review?route=${r}">${esc(ROUTE_FA[r])} (${counts[r]})</a>`),
     `<a href="/review?labeled=1">برچسب‌خورده‌ها</a>`,
+    `<a href="/source-audit">سلامت منابع</a>`,
   ].join('');
 
   const cards = items.map((it) => {
@@ -191,7 +219,7 @@ export function renderReviewPage(store: AppStore, params: Record<string, string>
       })
       .join('');
 
-    const btns = RV_LABELS.map(([lab, fa, c]) => `<button class="${c}" name="label" value="${lab}">${fa}</button>`).join('');
+    const btns = RV_LABELS.map(([lab, fa, c], i) => `<button class="${c}" name="label" value="${lab}" title="کلید ${i + 1}">${inbox ? `${i + 1}. ` : ''}${fa}</button>`).join('');
 
     return `<div class="card" id="${esc(o.opp_id)}">
       <div class="top">
@@ -230,7 +258,7 @@ export function renderReviewPage(store: AppStore, params: Record<string, string>
     </div>`;
   });
 
-  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>صف بررسی — سامانه کشف بار هوشمند</title>${SHARED_FONTS}<style>${RV_CSS}</style></head><body>
+  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>صف بررسی — سامانه کشف بار هوشمند</title>${SHARED_FONTS}<style>${RV_CSS}</style></head><body data-inbox="${inbox ? '1' : '0'}">
   <header class="topbar">
     <div class="brand-row">
       <span class="brand-title">صف بررسی انسانی کشف بار</span>
@@ -251,6 +279,7 @@ export function renderReviewPage(store: AppStore, params: Record<string, string>
     ${msg ? `<div class="msg">${esc(msg)}</div>` : ''}
     <div id="rvHint" class="msg" style="display:none;background:var(--bad-bg);border-color:var(--bad-bd);color:var(--bad)"></div>
     <div class="proto">پروتکل عملیات: پیش از تأیید نهایی با شماره رسمی شرکت تماس بگیرید. برچسب «معتبر و جاری» فرصت‌های رده D را پس از امتیازدهی دوباره به نمایش مستقیم منتقل می‌کند.</div>
+    ${inboxBanner}
     ${cards.length ? cards.join('') : '<div class="empty">صف بررسی خالی است.</div>'}
   </main>
   <script>${RV_JS}</script></body></html>`;

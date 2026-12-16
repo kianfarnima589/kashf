@@ -1,84 +1,156 @@
 # data/source_registry_phase1.yaml — ثبت منابع فاز ۱ (رده A و B) با وضعیت دسترسی
 # وضعیت دسترسی: accessible (قابل خزش)، subscription (نیازمند اشتراک/مجوز)، blocked (مسدود)، unverified (تأیید نشده)
-# قبل از ساخت هر اتصال‌دهنده، دسترس‌پذیری و ساختار فعلی هر منبع باید بازبینی و این فایل به‌روز شود.
+# این فایل با ابزار بازبینی منابع به‌روز می‌شود؛ بخش last_check نتیجه آخرین بررسی خودکار است.
 
 sources:
   - id: setad
     name: سامانه تدارکات الکترونیکی دولت (setadiran.ir)
     tier: A
     kind: tender
+    url: https://www.setadiran.ir/
     access: unverified
     note: فهرست مناقصات عمومی + فیلتر گروه کالا/خدمت؛ خزش صفحات عمومی، هر ۱ ساعت
+    last_check:
+      at: '2026-12-16T14:36:52'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: پایان زمان انتظار)'
   - id: iets
     name: پایگاه ملی اطلاع‌رسانی مناقصات (iets.mporg.ir)
     tier: A
     kind: tender
+    url: https://iets.mporg.ir/
     access: unverified
     note: آگهی مناقصات کلیه دستگاه‌های مشمول؛ خزش + جستجوی کلیدواژه، هر ۲ ساعت
+    last_check:
+      at: '2026-12-16T14:36:52'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: fetch failed)'
   - id: codal
     name: کدال (codal.ir)
     tier: A
     kind: corporate_report
+    url: https://www.codal.ir/
     access: unverified
     note: گزارش فعالیت ماهانه (نوع نامه ۵۸)؛ فقط از IP ایران؛ محدودیت نرخ (۴۲۹ → ۱ ساعت مسدود)
+    last_check:
+      at: '2026-12-16T14:36:52'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: پایان زمان انتظار)'
   - id: ime
     name: بورس کالای ایران (ime.co.ir)
     tier: A
     kind: exchange
+    url: https://www.ime.co.ir/
     access: unverified
     note: اطلاعیه عرضه و آمار معاملات تالار صادراتی؛ فقط از IP ایران
+    last_check:
+      at: '2026-12-16T14:36:53'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: پایان زمان انتظار)'
   - id: rrk
     name: روزنامه رسمی (rrk.ir)
     tier: A
     kind: legal
+    url: https://www.rrk.ir/
     access: unverified
     note: تأسیس شرکت، تغییر موضوع فعالیت، تغییر مدیران؛ خزش با کلیدواژه، روزانه
+    last_check:
+      at: '2026-12-16T14:37:02'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: fetch failed)'
   - id: ilenc
     name: سامانه شناسه ملی اشخاص حقوقی (ilenc.ir)
     tier: A
     kind: registry
+    url: https://www.ilenc.ir/
     access: unverified
     note: راستی‌آزمایی وجود و وضعیت شخص حقوقی؛ استعلام تکی در لحظه راستی‌آزمایی
+    last_check:
+      at: '2026-12-16T14:37:02'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: fetch failed)'
   - id: company_portals
     name: پورتال‌های مناقصه شرکت‌های بزرگ
     tier: A
     kind: tender
     access: unverified
     note: ۳۰–۵۰ پورتال (نفت، پتروشیمی، فولاد، خودرو، بنادر)؛ خزش اختصاصی، هر ۶ ساعت
+    last_check:
+      at: '2026-12-16T14:37:03'
+      status: no_url
+      http_status: null
+      detail: نشانی مشخصی ثبت نشده؛ بازبینی دستی لازم است
   - id: chambers
     name: اتاق‌های بازرگانی و مشترک
     tier: B
     kind: trade
     access: unverified
     note: اطلاعیه هیئت‌های تجاری، فرصت‌های صادراتی؛ روزانه
+    last_check:
+      at: '2026-12-16T14:37:03'
+      status: no_url
+      http_status: null
+      detail: نشانی مشخصی ثبت نشده؛ بازبینی دستی لازم است
   - id: tpo
     name: سازمان توسعه تجارت (tpo.ir)
     tier: B
     kind: trade
+    url: https://www.tpo.ir/
     access: unverified
     note: فرصت‌های تجاری اعلام‌شده، تقویم نمایشگاه‌ها؛ روزانه
+    last_check:
+      at: '2026-12-16T14:37:03'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: پایان زمان انتظار)'
   - id: exporters_assoc
     name: انجمن‌های تخصصی صادرکنندگان
     tier: B
     kind: trade
     access: unverified
     note: اخبار قراردادهای صادراتی اعضا؛ روزانه
+    last_check:
+      at: '2026-12-16T14:37:03'
+      status: no_url
+      http_status: null
+      detail: نشانی مشخصی ثبت نشده؛ بازبینی دستی لازم است
   - id: rmto
     name: سازمان راهداری و حمل‌ونقل جاده‌ای (rmto.ir)
     tier: B
     kind: transport
+    url: https://www.rmto.ir/
     access: unverified
     note: آمار ترانزیت، مسیرهای جدید، کریدورها؛ هفتگی
+    last_check:
+      at: '2026-12-16T14:37:03'
+      status: network_error
+      http_status: null
+      detail: 'از این سرور قابل دسترسی نیست (خطای شبکه: پایان زمان انتظار)'
   - id: econ_news
     name: خبرگزاری‌های اقتصادی
     tier: B
     kind: news
     access: unverified
     note: خبر قرارداد صادراتی، پروژه عمرانی خارجی؛ هر ۲ ساعت
+    last_check:
+      at: '2026-12-16T14:37:12'
+      status: no_url
+      http_status: null
+      detail: نشانی مشخصی ثبت نشده؛ بازبینی دستی لازم است
   - id: tender_aggregators
     name: تجمیع‌کننده‌های مناقصه (آریاتندر، پارس‌نماد)
     tier: C
     kind: tender
     access: subscription
     note: پوشش مناقصات غیرستادی؛ اشتراکی؛ هر ۴ ساعت
-"
+    last_check:
+      at: '2026-12-16T14:37:12'
+      status: no_url
+      http_status: null
+      detail: نشانی مشخصی ثبت نشده؛ بازبینی دستی لازم است

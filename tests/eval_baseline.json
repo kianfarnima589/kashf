@@ -1,0 +1,17 @@
+{
+  "updated_at": "2026-12-16T14:32:51.483Z",
+  "split": "all",
+  "tolerance": 0.02,
+  "metrics": {
+    "n_docs": 5,
+    "key_fields_f1": 0.9577,
+    "key_fields_precision": 0.9444,
+    "key_fields_recall": 0.9714,
+    "class_macro_f1": 1,
+    "class_accuracy": 1,
+    "shipper_recall": 1,
+    "broker_recall": 1,
+    "supply_f1": 1,
+    "international_f1": 1
+  }
+}

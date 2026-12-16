@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { Request, Response, NextFunction } from 'express';
 import { renderReportPage, renderReviewPage } from './src/review.ts';
+import { renderSourceAuditPage } from './src/source_audit.ts';
 import { APP_TITLE, APP_VERSION, AppStore } from './src/store.ts';
 
 const ROOT = process.cwd();
@@ -126,6 +127,12 @@ app.get('/report', (_req: Request, res: Response) => {
   res.send(renderReportPage(store));
 });
 
+app.get('/source-audit', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(renderSourceAuditPage(store));
+});
+
 function isValidWorkerKey(provided: string): boolean {
   const expected = (process.env.WORKER_INGEST_KEY || '').trim();
   if (!expected || !provided) return false;
@@ -155,6 +162,7 @@ app.use('/api', async (req: Request, res: Response) => {
 let lastAutoRunMs = Date.now();
 let lastAlertTickMs = 0;
 let lastCodalSyncMs = 0;
+let lastSourceAuditMs = Date.now();
 setInterval(() => {
   const now = Date.now();
   const mins = Number(store.settings.auto_update_min || 0);
@@ -178,7 +186,28 @@ setInterval(() => {
     lastAlertTickMs = now;
     void store.alerts.dispatchAlerts(store.opportunities).catch(() => {});
   }
+  const srcAuditCfg = (store.cfg && store.cfg.source_audit) || {};
+  const auditEveryMs = Math.max(0.25, Number(srcAuditCfg.interval_hours || 6)) * 3600_000;
+  if (srcAuditCfg.enabled && now - lastSourceAuditMs >= auditEveryMs) {
+    lastSourceAuditMs = now;
+    void store.runSourceAudit('system').catch(() => {});
+  }
 }, 15_000).unref();
+
+// Save state on shutdown so no label, crawl result or audit entry is lost.
+for (const sig of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(sig, () => {
+    store.flushState();
+    process.exit(0);
+  });
+}
+process.on('exit', () => {
+  try {
+    store.flushState();
+  } catch {
+    // Ignore errors during process exit.
+  }
+});
 
 app.listen(PORT, HOST, () => {
   console.log(`${APP_TITLE} (v${APP_VERSION}) listening on http://${HOST}:${PORT}`);

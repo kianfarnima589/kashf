@@ -67,6 +67,8 @@ import {
 import { AlertChannel, AlertEngine, patchAlertSettings, publicAlertSettings } from './alerts.ts';
 import { AnalyticsEngine, computeCohensKappa, precisionAtK } from './analytics.ts';
 import { CodalMcpService, MCP_TOOL_CATALOG, publicCodalMcpSettings } from './codal_mcp.ts';
+import { StateDB } from './persistence.ts';
+import { auditSources, loadSourceRegistry, SourceAuditResult } from './source_audit.ts';
 
 export const APP_TITLE = 'سامانه کشف بار هوشمند';
 export const APP_VERSION = '1.0';
@@ -324,6 +326,12 @@ export class AppStore {
   auditLog: Array<{ entry_id: number; ts: string; actor: string; action: string; payload_hash: string; prev_hash: string; hash: string }> = [];
   exports = new Map<string, { name: string; buffer: Buffer; time: string; mtime: number }>();
 
+  // پایدارسازی وضعیت در SQLite (data/freight.db)
+  private stateDb: StateDB | null = null;
+  private persistTimer: any = null;
+  persistDirty = false;
+  sourceAudit: SourceAuditResult = { last_run_at: null, items: [], alerts: [], total: 0, accessible: 0, unreachable: 0, warnings: 0 };
+
   private nextChId = 1;
   private nextRunId = 1;
   private nextEvId = 1;
@@ -387,8 +395,176 @@ export class AppStore {
       });
     }
 
-    this.audit('system', 'init', { mode: 'in-memory', spec: '2.3' });
-    this.seedInitialData();
+    this.initState();
+  }
+
+  // ------------------------------------------------------------------ پایدارسازی وضعیت (SQLite)
+  private initState() {
+    const rel = String(this.cfg?.paths?.db || '').trim();
+    if (!rel || rel === ':memory:' || process.env.KASHF_NO_PERSIST === '1') {
+      this.audit('system', 'init', { mode: 'in-memory', spec: '2.3' });
+      this.seedInitialData();
+      return;
+    }
+    const dbPath = path.isAbsolute(rel) ? rel : path.join(this.root, rel);
+    try {
+      this.stateDb = new StateDB(dbPath);
+      const saved = this.stateDb.loadAll();
+      if (saved && saved.__meta) {
+        this.restoreState(saved);
+        this.loadStaticFixtures();
+        this.audit('system', 'restore', { db: rel, posts: this.posts.length, opportunities: this.opportunities.length });
+      } else {
+        this.audit('system', 'init', { mode: 'sqlite', db: rel, spec: '2.3' });
+        this.seedInitialData();
+        this.persistNow();
+      }
+    } catch (e: any) {
+      console.error(`[persistence] SQLite unavailable (${e?.message || e}); running in memory`);
+      this.stateDb = null;
+      this.audit('system', 'init', { mode: 'memory-fallback', spec: '2.3' });
+      if (!this.channels.length) this.seedInitialData();
+    }
+  }
+
+  private snapshotState(): Record<string, any> {
+    return {
+      __meta: { version: 1, saved_at: utcIsoNow(), spec: '2.3' },
+      channels: this.channels,
+      posts: this.posts,
+      postVersions: this.postVersions,
+      runs: this.runs,
+      runChannels: this.runChannels,
+      evidence: this.evidence,
+      opportunities: this.opportunities,
+      candidatePairs: this.candidatePairs,
+      feedback: this.feedback,
+      snapshots: this.snapshots,
+      propensityEvents: this.propensityEvents,
+      auditLog: this.auditLog,
+      codalMonthlyReports: this.codalMonthlyReports,
+      phoneFirstSeen: Object.fromEntries(this.phoneFirstSeen),
+      systemStart: this.systemStart,
+      settings: this.settings,
+      sources: Array.from(this.sources.values()),
+      counters: {
+        nextChId: this.nextChId,
+        nextRunId: this.nextRunId,
+        nextEvId: this.nextEvId,
+        nextFbId: this.nextFbId,
+        nextSnapId: this.nextSnapId,
+      },
+      alert_settings: this.alerts.settings,
+      alert_log: this.alerts.log,
+      alert_sent: Object.fromEntries(this.alerts.sentKeys),
+      gold_docs: this.analytics.goldDocs,
+      eval_history: this.analytics.evalHistory,
+      holdout_eval_count: this.analytics.holdoutEvalCount,
+      leadtime_rows: this.analytics.leadtimeRows,
+      source_audit: this.sourceAudit,
+    };
+  }
+
+  private restoreState(saved: Record<string, any>) {
+    const arr = (v: any) => (Array.isArray(v) ? v : []);
+    this.channels = arr(saved.channels);
+    this.posts = arr(saved.posts);
+    this.postVersions = arr(saved.postVersions);
+    this.runs = arr(saved.runs);
+    this.runChannels = arr(saved.runChannels);
+    this.evidence = arr(saved.evidence);
+    this.opportunities = arr(saved.opportunities);
+    this.candidatePairs = arr(saved.candidatePairs);
+    this.feedback = arr(saved.feedback);
+    this.snapshots = arr(saved.snapshots);
+    this.propensityEvents = arr(saved.propensityEvents);
+    this.auditLog = arr(saved.auditLog);
+    this.codalMonthlyReports = arr(saved.codalMonthlyReports);
+    this.phoneFirstSeen = new Map(Object.entries(saved.phoneFirstSeen || {}));
+    this.systemStart = saved.systemStart || this.systemStart;
+    if (saved.settings) this.settings = { ...this.settings, ...saved.settings };
+    if (Array.isArray(saved.sources) && saved.sources.length) {
+      this.sources = new Map(saved.sources.map((s: any) => [s.source_id, s]));
+    }
+    const c = saved.counters || {};
+    this.nextChId = Math.max(Number(c.nextChId || 1), ...this.channels.map((x) => x.ch_id + 1), 1);
+    this.nextRunId = Math.max(Number(c.nextRunId || 1), ...this.runs.map((x) => x.run_id + 1), 1);
+    this.nextEvId = Math.max(Number(c.nextEvId || 1), ...this.evidence.map((x) => x.evidence_id + 1), 1);
+    this.nextFbId = Math.max(Number(c.nextFbId || 1), ...this.feedback.map((x) => x.id + 1), 1);
+    this.nextSnapId = Math.max(Number(c.nextSnapId || 1), ...this.snapshots.map((x) => x.snapshot_id + 1), 1);
+    if (saved.alert_settings) {
+      const cur: any = this.alerts.settings;
+      const st: any = saved.alert_settings;
+      this.alerts.settings = {
+        ...cur,
+        ...st,
+        telegram: { ...cur.telegram, ...(st.telegram || {}) },
+        bale: { ...cur.bale, ...(st.bale || {}) },
+        webhook: { ...cur.webhook, ...(st.webhook || {}) },
+        email: { ...cur.email, ...(st.email || {}) },
+      };
+    }
+    if (Array.isArray(saved.alert_log)) this.alerts.log = saved.alert_log;
+    if (saved.alert_sent && typeof saved.alert_sent === 'object') {
+      this.alerts.sentKeys = new Map(Object.entries(saved.alert_sent));
+    }
+    if (Array.isArray(saved.gold_docs)) this.analytics.goldDocs = saved.gold_docs;
+    if (Array.isArray(saved.eval_history)) this.analytics.evalHistory = saved.eval_history;
+    this.analytics.holdoutEvalCount = Number(saved.holdout_eval_count || 0);
+    if (Array.isArray(saved.leadtime_rows) && saved.leadtime_rows.length) this.analytics.leadtimeRows = saved.leadtime_rows;
+    if (saved.source_audit && typeof saved.source_audit === 'object') {
+      this.sourceAudit = { ...this.sourceAudit, ...saved.source_audit };
+    }
+  }
+
+  persistNow(): void {
+    if (!this.stateDb) {
+      this.persistDirty = false;
+      return;
+    }
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+    try {
+      this.stateDb.saveAll(this.snapshotState());
+      this.persistDirty = false;
+    } catch (e: any) {
+      console.error(`[persistence] save failed: ${e?.message || e}`);
+    }
+  }
+
+  schedulePersist(delayMs = 400): void {
+    if (!this.stateDb) return;
+    this.persistDirty = true;
+    if (this.persistTimer) return;
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      this.persistNow();
+    }, delayMs);
+    if (typeof this.persistTimer?.unref === 'function') this.persistTimer.unref();
+  }
+
+  flushState(): void {
+    this.persistNow();
+  }
+
+  registryPath(): string {
+    return path.join(this.root, 'data/source_registry_phase1.yaml');
+  }
+
+  async runSourceAudit(actor = 'system'): Promise<SourceAuditResult> {
+    const timeoutMs = Math.max(2000, Number(this.cfg?.source_audit?.timeout_s || 10) * 1000);
+    const res = await auditSources(this.registryPath(), { timeoutMs, contact: this.cfg?.fetch?.contact || '' });
+    this.sourceAudit = res;
+    this.audit(actor, 'source_audit', {
+      total: res.total,
+      accessible: res.accessible,
+      warnings: res.warnings,
+      alerts: res.alerts,
+    });
+    this.persistNow();
+    return res;
   }
 
   audit(actor: string, action: string, payload: Record<string, any>) {
@@ -405,6 +581,7 @@ export class AppStore {
       prev_hash: prevHash,
       hash: h,
     });
+    this.schedulePersist();
     return h;
   }
 
@@ -419,7 +596,52 @@ export class AppStore {
     return { ok: true, count: this.auditLog.length, badId: null };
   }
 
+  /** Static reference fixtures: organizations and sanctions. Reloaded on every boot. */
+  private loadStaticFixtures() {
+    if (!this.organizations.length) {
+      const orgsPath = path.join(this.root, 'tests/fixtures/orgs.csv');
+      if (fs.existsSync(orgsPath)) {
+        const wb = XLSX.read(fs.readFileSync(orgsPath, 'utf-8'), { type: 'string' });
+        const rows = XLSX.utils.sheet_to_json<Record<string, any>>(wb.Sheets[wb.SheetNames[0]]);
+        for (const r of rows) {
+          if (!r.name) continue;
+          this.organizations.push({
+            national_id: r.national_id ? String(r.national_id).trim() : null,
+            name: String(r.name).trim(),
+            name_norm: fold(String(r.name)),
+            listed_codal: Number(r.listed_codal || 0),
+            codal_symbol: r.codal_symbol ? String(r.codal_symbol) : null,
+            official_phones: r.official_phones ? String(r.official_phones) : '',
+            official_emails: r.official_emails ? String(r.official_emails).toLowerCase() : '',
+            official_domain: r.official_domain ? String(r.official_domain).toLowerCase() : '',
+            source: r.source || 'orgs.csv',
+          });
+        }
+      }
+    }
+    if (!this.sanctions.length) {
+      const sdnPath = path.join(this.root, 'tests/fixtures/sdn_sample.csv');
+      if (fs.existsSync(sdnPath)) {
+        const wb = XLSX.read(fs.readFileSync(sdnPath, 'utf-8'), { type: 'string' });
+        const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+        for (const r of rows) {
+          if (r.length >= 2 && r[1]) {
+            const name = String(r[1]).trim();
+            this.sanctions.push({
+              list_name: 'OFAC-SDN',
+              name,
+              name_norm: fold(name),
+              tokens: tokensForSanction(name),
+            });
+          }
+        }
+      }
+    }
+  }
+
   private seedInitialData() {
+    this.loadStaticFixtures();
+
     // 1. Load channels from data/channels.xlsx
     const chFile = path.join(this.root, this.cfg?.telegram?.channel_list || 'data/channels.xlsx');
     if (fs.existsSync(chFile)) {
@@ -427,46 +649,7 @@ export class AppStore {
       this.importChannels(rows);
     }
 
-    // 2. Load orgs fixture
-    const orgsPath = path.join(this.root, 'tests/fixtures/orgs.csv');
-    if (fs.existsSync(orgsPath)) {
-      const wb = XLSX.read(fs.readFileSync(orgsPath, 'utf-8'), { type: 'string' });
-      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(wb.Sheets[wb.SheetNames[0]]);
-      for (const r of rows) {
-        if (!r.name) continue;
-        this.organizations.push({
-          national_id: r.national_id ? String(r.national_id).trim() : null,
-          name: String(r.name).trim(),
-          name_norm: fold(String(r.name)),
-          listed_codal: Number(r.listed_codal || 0),
-          codal_symbol: r.codal_symbol ? String(r.codal_symbol) : null,
-          official_phones: r.official_phones ? String(r.official_phones) : '',
-          official_emails: r.official_emails ? String(r.official_emails).toLowerCase() : '',
-          official_domain: r.official_domain ? String(r.official_domain).toLowerCase() : '',
-          source: r.source || 'orgs.csv',
-        });
-      }
-    }
-
-    // 3. Load sanctions fixture
-    const sdnPath = path.join(this.root, 'tests/fixtures/sdn_sample.csv');
-    if (fs.existsSync(sdnPath)) {
-      const wb = XLSX.read(fs.readFileSync(sdnPath, 'utf-8'), { type: 'string' });
-      const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-      for (const r of rows) {
-        if (r.length >= 2 && r[1]) {
-          const name = String(r[1]).trim();
-          this.sanctions.push({
-            list_name: 'OFAC-SDN',
-            name,
-            name_norm: fold(name),
-            tokens: tokensForSanction(name),
-          });
-        }
-      }
-    }
-
-    // 4. Seed representative posts across sample channels & fixtures so dashboard + review queue are alive on boot
+    // 2. Seed representative posts across sample channels & fixtures so dashboard + review queue are alive on boot
     const now = Date.now();
     const daysAgo = (d: number, hour = 10) => {
       const dt = new Date(now - d * 86400000);
@@ -1738,6 +1921,7 @@ export class AppStore {
       this.jobState.stage = null;
       this.jobState.current = null;
       this.appendLog(`پایان: ${runRec.n_ok} موفق، ${runRec.n_errors} ناموفق، ${runRec.n_new} پست تازه`);
+      this.persistNow();
     }
   }
 
@@ -2109,9 +2293,13 @@ export class AppStore {
     try {
       const b = body || {};
       if (reqPath.startsWith('/api/ai/')) {
-        return { status: 200, data: await this.routeAiApi(method, reqPath, b) };
+        const data = await this.routeAiApi(method, reqPath, b);
+        if (method !== 'GET') this.schedulePersist();
+        return { status: 200, data };
       }
-      return { status: 200, data: await this.routeApi(method, reqPath, query, b) };
+      const data = await this.routeApi(method, reqPath, query, b);
+      if (method !== 'GET') this.schedulePersist();
+      return { status: 200, data };
     } catch (e: any) {
       if (e instanceof AppError) return { status: e.code, data: { error: e.message } };
       return { status: 400, data: { error: e?.message || String(e) } };
@@ -2258,6 +2446,9 @@ export class AppStore {
       };
     }
     if (method === 'GET' && reqPath === '/api/sources') return { items: this.listAdaptiveSources() };
+    if (method === 'GET' && reqPath === '/api/source_audit') {
+      return { ...this.sourceAudit, registry: loadSourceRegistry(this.registryPath()) };
+    }
     if (method === 'GET' && reqPath === '/api/snapshots') return { items: this.snapshots.slice(0, 100) };
     if (method === 'GET' && reqPath === '/api/codal/reports') return { items: this.codalMonthlyReports };
     if (method === 'GET' && reqPath === '/api/alerts/settings') {
@@ -2341,6 +2532,9 @@ export class AppStore {
     }
     if (reqPath === '/api/sources/fetch') {
       return await this.fetchAdaptiveSource(String(b.source_id || ''));
+    }
+    if (reqPath === '/api/source_audit/run') {
+      return await this.runSourceAudit('user');
     }
     if (reqPath === '/api/sources/decay') {
       const factor = Number(b.factor ?? 0.9);
