@@ -325,6 +325,7 @@ th.sort:hover{background:#E4EBF3}
       <select id="chsec" onchange="renderChannels()"><option value="">همه بخش‌ها</option></select>
       <select id="chst" onchange="renderChannels()"><option value="">همه وضعیت‌ها</option></select>
       <select id="chkind" onchange="renderChannels()"><option value="">همه انواع</option><option value="public">عمومی</option><option value="invite">لینک دعوت</option><option value="bot">ربات</option></select>
+      <select id="chrole" onchange="renderChannels()"><option value="">همه نقش‌ها</option><option value="main">اصلی (راننده)</option><option value="mixed">ترکیبی</option><option value="unknown">نامشخص</option><option value="load_board">تخته بار (فقط بار)</option></select>
       <label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="chen" onchange="renderChannels()"> فقط فعال‌ها</label>
       <span class="sp"></span><span class="muted tnum" id="chcount"></span>
     </div>
@@ -343,7 +344,7 @@ th.sort:hover{background:#E4EBF3}
     </div>
   </div>
   <div class="tbl"><table><thead><tr>
-    <th><input type="checkbox" id="chall" onchange="toggleAll(this)"></th><th>ردیف</th><th>نام / عنوان</th><th>یوزرنیم</th><th>بخش</th><th>نوع</th>
+    <th><input type="checkbox" id="chall" onchange="toggleAll(this)"></th><th>ردیف</th><th>نام / عنوان</th><th>نقش کانال</th><th>یوزرنیم</th><th>بخش</th><th>نوع</th>
     <th>اعضا</th><th>پست‌ها</th><th>آگهی بار</th><th>آخرین پست</th><th>وضعیت</th><th>آخرین به‌روزرسانی</th><th>عملیات</th>
   </tr></thead><tbody id="chbody"></tbody></table></div>
 </section>
@@ -1289,11 +1290,12 @@ function loadChannels(){
   }).catch(fail);
 }
 function filtered(){
-  var q=$("chq").value.trim().toLowerCase(),sec=$("chsec").value,st=$("chst").value,kd=$("chkind").value,en=$("chen").checked;
+  var q=$("chq").value.trim().toLowerCase(),sec=$("chsec").value,st=$("chst").value,kd=$("chkind").value,rl=$("chrole").value,en=$("chen").checked;
   return S.channels.filter(function(c){
     if(sec&&c.section!==sec)return false;
     if(st&&c.status!==st)return false;
     if(kd&&c.kind!==kd)return false;
+    if(rl&&c.role!==rl)return false;
     if(en&&!c.enabled)return false;
     if(q){var h=[c.name,c.title,c.username,c.category,c.language,c.link].join(" ").toLowerCase();if(h.indexOf(q)<0)return false;}
     return true;
@@ -1308,6 +1310,7 @@ window.renderChannels=function(){
       '<td><input type="checkbox" class="chk" value="'+c.ch_id+'"></td>'+
       '<td class="tnum">'+fa(c.row_no)+'</td>'+
       '<td><b>'+esc(c.name||c.title||"")+'</b>'+(c.title&&c.title!==c.name?'<div class="muted">'+esc(c.title)+'</div>':'')+'<div class="muted">'+esc(c.category||"")+'</div></td>'+
+      '<td><span class="st-tag '+(c.role==='load_board'?'b-warn':'')+'">'+esc(c.role_fa||'')+'</span></td>'+
       '<td>'+u+'</td><td class="muted">'+esc(c.section||"")+'</td>'+
       '<td>'+esc(c.declared_type||"")+(c.kind!=="public"?' <span class="st-tag">'+esc(c.kind_fa)+'</span>':'')+'</td>'+
       '<td class="tnum">'+fa(c.subscribers)+'</td>'+
@@ -1317,7 +1320,7 @@ window.renderChannels=function(){
       '<td>'+badge(c.status,c.status_fa)+(c.last_error?'<div class="muted" style="max-width:240px">'+esc(c.last_error)+'</div>':'')+'</td>'+
       '<td class="muted tnum">'+esc(c.last_update_fa||"—")+(c.last_new?'<div><span class="st-tag b-fr">'+fa(c.last_new)+' تازه</span></div>':'')+'</td>'+
       '<td style="white-space:nowrap"><button class="btn-s" title="به‌روزرسانی" onclick="jobOne('+c.ch_id+',\'update\')">⟳</button> <button class="btn-s" title="استخراج کامل" onclick="jobOne('+c.ch_id+',\'full\')">⬇</button> <button class="btn-s" title="پست‌ها" onclick="viewPosts('+c.ch_id+')">پست‌ها</button></td></tr>';
-  }).join("")||'<tr><td colspan="13" class="empty">کانالی با این فیلتر نیست.</td></tr>';
+  }).join("")||'<tr><td colspan="14" class="empty">کانالی با این فیلتر نیست.</td></tr>';
   $("chall").checked=false;
 };
 function selected(){return Array.prototype.map.call(document.querySelectorAll(".chk:checked"),function(x){return Number(x.value);});}

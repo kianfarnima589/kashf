@@ -68,6 +68,7 @@ import { AlertChannel, AlertEngine, patchAlertSettings, publicAlertSettings } fr
 import { AnalyticsEngine, computeCohensKappa, precisionAtK } from './analytics.ts';
 import { CodalMcpService, MCP_TOOL_CATALOG, publicCodalMcpSettings } from './codal_mcp.ts';
 import { StateDB } from './persistence.ts';
+import { CHANNEL_ROLE_FA, classifyChannelRole, roleRank } from './channel_role.ts';
 import { auditSources, loadSourceRegistry, SourceAuditResult } from './source_audit.ts';
 
 export const APP_TITLE = 'سامانه کشف بار هوشمند';
@@ -1585,8 +1586,26 @@ export class AppStore {
   }
 
   listChannels() {
+    const klassByCh = new Map<number, Array<string | null>>();
+    for (const p of this.posts) {
+      let list = klassByCh.get(p.ch_id);
+      if (!list) {
+        list = [];
+        klassByCh.set(p.ch_id, list);
+      }
+      list.push(p.klass);
+    }
     return [...this.channels]
-      .sort((a, b) => (a.row_no ?? 999999) - (b.row_no ?? 999999) || a.ch_id - b.ch_id)
+      .map((c) => {
+        const role = classifyChannelRole(klassByCh.get(c.ch_id) || []);
+        return { ...c, role, role_fa: CHANNEL_ROLE_FA[role] };
+      })
+      .sort(
+        (a, b) =>
+          roleRank(a.role) - roleRank(b.role) ||
+          (a.row_no ?? 999999) - (b.row_no ?? 999999) ||
+          a.ch_id - b.ch_id
+      )
       .map((c) => ({
         ...c,
         status_fa: TG_STATUS_FA[c.status] || c.status,
