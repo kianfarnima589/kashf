@@ -7,9 +7,11 @@
     "dev": "tsx server.ts",
     "build": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "start": "tsx server.ts"
+    "start": "tsx server.ts",
+    "verify:camelrun": "tsx src/camelrun.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@types/express": "^5.0.6",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.11",
